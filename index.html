@@ -373,7 +373,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.20.0';
+const VERSION='2.21.0';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -1415,6 +1415,7 @@ setTimeout(certPopup,600);
 <div id="rnvPanel"><div class="rnv" id="rnvRoot"></div></div>
 <input type="file" id="rnvFile" accept=".xlsx,.xls,.csv" style="display:none">
 <input type="file" id="rnvImp" accept=".json,application/json" style="display:none">
+<input type="file" id="rnvDir" accept=".xlsx,.xls" style="display:none">
 <script>
 (function(){
 'use strict';
@@ -1461,8 +1462,8 @@ function gerOf(suc){ return ''; }
 const dl=(st,k,n)=>n?'<a href="#" class="dl" data-dr="'+st+'" data-k="'+esc(k)+'">'+n+'</a>':n;
 const fdate=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(2,4):'—';
 
-let cart=null, marks=jget('marks',{}), comp=jget('comp',{}), cortes=jget('cortes',{}), cfg=jget('cfg',{adv:90});
-let view={pick:null,mot:'',flash:null,as:'',month:today().slice(0,7),filter:'por',suc:'',q:'',open:null,map:null,msg:'',by:GER?'as':'suc'};
+let cart=null, dirx=jget('dir',{}), marks=jget('marks',{}), comp=jget('comp',{}), cortes=jget('cortes',{}), cfg=jget('cfg',{adv:90});
+let view={an:'',pick:null,mot:'',flash:null,as:'',month:today().slice(0,7),filter:'por',suc:'',q:'',open:null,map:null,msg:'',by:GER?'as':'suc'};
 
 /* ---------- carga ---------- */
 function loadLib(){return new Promise((res,rej)=>{ if(window.XLSX) return res(); const s=document.createElement('script'); s.src='xlsx.mini.min.js'; s.onload=()=>res(); s.onerror=()=>rej(new Error('No se pudo cargar el lector de Excel (necesita abrir la consola una vez con internet).')); document.head.appendChild(s); });}
@@ -1576,7 +1577,7 @@ const hit=(i,k)=>k==='seg'?(!i.renew&&SEG.includes(i.g)):k==='vis'?(!i.renew&&i.
 const GKEYS=['tiempo','si','visita','espera','prox','no'];
 function cleanMark(n){ const o={}; if(!n||typeof n!=='object') return o;
   if(GKEYS.includes(n.g)) o.g=n.g; if(n.no===true) o.no=true; if(typeof n.mot==='string'&&n.mot) o.mot=n.mot.slice(0,80);
-  if(typeof n.fc==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(n.fc)) o.fc=n.fc; if(+n.ts>0) o.ts=+n.ts;
+  if(typeof n.fc==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(n.fc)) o.fc=n.fc; if(typeof n.cd==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(n.cd)) o.cd=n.cd; if(+n.ts>0) o.ts=+n.ts;
   if(Array.isArray(n.com)) o.com=n.com.filter(c=>c&&typeof c.x==='string'&&c.x.trim()&&/^\d{4}-\d{2}-\d{2}$/.test(c.d||'')).slice(0,200).map(c=>({d:c.d,x:c.x.slice(0,500),...(c.a?{a:String(c.a).slice(0,20)}:{})}));
   return o; }
 function marksFor(suc){ const ids=cart?new Set(cart.rows.filter(r=>!suc||r.suc===suc).map(r=>r.id)):null, out={};
@@ -1591,7 +1592,7 @@ async function doExport(suc){ const mk=marksFor(suc), n=Object.keys(mk).length;
   view.msg='Archivo "'+fn+'" descargado ('+n+' clientes).'; draw(); }
 function mergeMarks(inc){ let cli=0, com=0;
   Object.keys(inc).forEach(id=>{ if(!/^\d+$/.test(id)) return; const n=cleanMark(inc[id]); if(!Object.keys(n).length) return; const before=JSON.stringify(marks[id]||{}), e=marks[id]=marks[id]||{};
-    if(tsOfM(n)>tsOfM(e)){ ['g','no','mot','fc'].forEach(k=>{ if(n[k]!=null) e[k]=n[k]; else delete e[k]; }); e.ts=tsOfM(n); }
+    if(tsOfM(n)>tsOfM(e)){ ['g','no','mot','fc','cd'].forEach(k=>{ if(n[k]!=null) e[k]=n[k]; else delete e[k]; }); e.ts=tsOfM(n); }
     const have=new Set((e.com||[]).map(c=>c.d+'|'+c.x)); (n.com||[]).forEach(c=>{ if(!have.has(c.d+'|'+c.x)){ (e.com=e.com||[]).push(c); com++; } });
     if(e.com) e.com.sort((a,b)=>a.d.localeCompare(b.d));
     if(JSON.stringify(e)!==before) cli++; else if(before==='{}') delete marks[id]; });
@@ -1604,7 +1605,7 @@ function draw(){
   const R=$('#rnvRoot'); if(!R) return; const oldTop={}; R.querySelectorAll('[data-row]').forEach(r=>{ oldTop[r.dataset.row]=r.getBoundingClientRect().top; }); let h='<div class="rbar"><h2>🔁 Renovaciones</h2><span style="flex:1"></span><button class="b" data-a="close">Cerrar ✕</button></div>';
   h+='<div class="rsub">Todo se queda en este navegador (no se manda ni se respalda en ningún lado). Sube el Excel de cartera; al subir uno nuevo se actualiza solo el avance y se conservan tus motivos y comentarios.</div>';
   h+='<div class="rbar"><button class="b pri" data-a="up">📂 Subir cartera (.xlsx)</button>'+(cart?'<span class="rsub">'+esc(cart.meta.name)+' · '+cart.meta.n.toLocaleString('es-MX')+' créditos · cargada '+fdate(cart.meta.at.slice(0,10))+'</span><button class="b" data-a="del">Borrar cartera</button>':'')+'</div>';
-  h+='<div class="rbar"><button class="b" data-a="expm">📤 Exportar marcas</button><button class="b" data-a="impm">📥 Importar marcas</button><span class="rsub">Solo viajan IDs de crédito, gestión, fechas y comentarios (sin cartera ni datos del cliente).</span></div>';
+  h+='<div class="rbar"><button class="b" data-a="expm">📤 Exportar marcas</button><button class="b" data-a="impm">📥 Importar marcas</button>'+(GER?'':'<button class="b" data-a="dir" title="Sube el Excel que manda dirección: llena Fecha último contacto, Resultado de gestión, Fecha compromiso y Comentarios con tus marcas, cruzando por SafiCreditoID">📋 Llenar Excel de dirección</button>')+'<span class="rsub">Solo viajan IDs de crédito, gestión, fechas y comentarios (sin cartera ni datos del cliente).</span></div>';
   if(view.exp&&cart){ const sc={}; cart.rows.forEach(r=>{ sc[r.suc]=1; }); h+='<div class="rcard"><b>¿De qué oficina exportas?</b><div class="rbar">'+Object.keys(sc).sort().map(k=>{ const n=Object.keys(marksFor(k)).length; return '<button class="b" data-exp="'+esc(k)+'">📤 '+esc(k)+' ('+n+')</button>'; }).join('')+'<button class="b" data-a="expx">Cancelar</button></div></div>'; }
   if(view.msg) h+='<div class="rsub" style="margin:4px 0"><b>'+esc(view.msg)+'</b></div>';
   if(view.pick){ h+='<div class="rcard"><b>¿Cuál es tu oficina?</b><div class="rsub">El archivo trae varias; solo se guarda la que elijas.</div><div class="rbar">'+view.pick.offs.map(o=>'<button class="b" data-off="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div></div>'; }
@@ -1635,16 +1636,19 @@ function draw(){
   h+='<div class="rbar">'+[['por','Por renovar'],['cp','Comprometidos'],['cv','⏰ Compromiso vencido'],['seg','👀 En seguimiento'],['arr','↪ Arrastre de meses anteriores'],['leg','⚖️ En legal (no cuentan)'],['vis','🚶 Visitas pendientes'],['lnr','Liquidó sin renovar'],['lnr3','🎯 LNR ('+lnrWin()+')'],['no','No renueva'],['pt','Pendientes (total)'],['ren','Renovados'],['adel','Adelantados'],['todos','Todos']].map(([k,l])=>'<button class="b'+(view.filter===k?' on':'')+'" data-f="'+k+'">'+l+' · '+cnt(k)+'</button>').join('')+'</div>';
   if(view.filter==='lnr3'){ const nb=lnrItems().filter(i=>(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)), c={'':nb.length,sin:nb.filter(i=>!i.g).length,cp:nb.filter(i=>i.cp).length,seg:nb.filter(i=>SEG.includes(i.g)).length,no:nb.filter(i=>i.g==='no').length,cv:nb.filter(i=>i.cvenc).length};
     h+='<div class="rbar"><span class="rsub">🎯 Liquidaron y no han renovado ('+lnrWin()+'):</span>'+[['','Todos'],['sin','Sin gestión'],['cp','Comprometidos'],['cv','⏰ Vencidos'],['seg','En seguimiento'],['no','No renueva']].map(([k,l])=>'<button class="b'+((view.lsub||'')===k?' on':'')+'" data-ls="'+k+'">'+l+' · '+c[k]+'</button>').join('')+'</div>'; }
+  if(Object.keys(dirx).length){ const nb=A.items.filter(i=>!i.renew&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)), cn=k=>nb.filter(i=>(dirx[i.id]||{}).an===k).length;
+    h+='<div class="rbar"><span class="rsub">🏛 <b>Análisis (dirección)</b>, solo no renovados:</span>'+[['','Todos'],['Aprobado','✅ Aprobado'],['Rechazo por análisis','⛔ Rechazo'],['Sin registro en bitácora','❔ Sin registro']].map(([k,l])=>'<button class="b'+((view.an||'')===k?' on':'')+'" data-an="'+esc(k)+'">'+l+(k?' · '+cn(k):'')+'</button>').join('')+'</div>'; }
   if(view.filter==='no'){ const cm={}; A.items.filter(i=>hit(i,'no')&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)).forEach(i=>{ const k=(marks[i.id]||{}).mot||'(sin motivo)'; cm[k]=(cm[k]||0)+1; });
     h+='<div class="rbar"><select class="in" data-a="mot"><option value="">Todos los motivos</option>'+Object.keys(cm).sort((a,b)=>cm[b]-cm[a]).map(k=>'<option value="'+esc(k==='(sin motivo)'?'':k)+'"'+(view.mot===k?' selected':'')+'>'+esc(k)+' ('+cm[k]+')</option>').join('')+'</select></div>'; }
   h+='<div class="rbar">'+(GER?'':'<select class="in" data-a="suc"><option value="">Todas las oficinas</option>'+Object.keys(A.sucs).sort().map(k=>'<option'+(view.suc===k?' selected':'')+'>'+esc(k)+'</option>').join('')+'</select>')+'<input class="in" style="flex:1;min-width:150px" placeholder="🔎 Buscar cliente o ID" value="'+esc(view.q)+'" data-a="q"></div>';
-  const q=norm(view.q); let L=srcOf(A).filter(i=>(view.filter==='arr'||view.filter==='leg'||view.filter==='lnr3'||hit(i,view.filter))&&lsubOk(i)&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)&&(view.filter!=='no'||!view.mot||((marks[i.id]||{}).mot||'')===view.mot)&&(!q||norm(i.cl).includes(q)||i.cid.includes(q)||i.id.includes(q)));
+  const q=norm(view.q); let L=srcOf(A).filter(i=>(view.filter==='arr'||view.filter==='leg'||view.filter==='lnr3'||hit(i,view.filter))&&lsubOk(i)&&anOk(i)&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)&&(view.filter!=='no'||!view.mot||((marks[i.id]||{}).mot||'')===view.mot)&&(!q||norm(i.cl).includes(q)||i.cid.includes(q)||i.id.includes(q)));
   L.sort((a,b)=>((view.filter==='cp'||view.filter==='cv')?(a.fc||'9').localeCompare(b.fc||'9'):tsOf(a.id)-tsOf(b.id))||(a.fin||'').localeCompare(b.fin||'')||b.at-a.at);
   h+='<div id="rnvList" class="rbar"><span class="rsub"><b>'+L.length+'</b> cliente(s)'+(view.as?' · asesor: <b>'+esc(view.as)+'</b> <a href="#" data-clras="1">quitar ✕</a>':'')+'</span><span style="flex:1"></span><button class="b" data-a="copylist">📋 Copiar lista (WhatsApp)</button></div>';
   L.slice(0,150).forEach(i=>{ const m=marks[i.id]||{}, op=view.open===i.id, dias=dd(today(),i.fin);
-    h+='<div class="rrow '+i.est+(i.cvenc?' cv':'')+'" data-row="'+i.id+'"><div class="t"><span>'+esc(i.cl)+' <span class="rsub">#'+i.cid+'</span></span><span>'+money(i.mo)+'</span></div><div class="rsub">'+esc(i.suc)+' · '+esc(i.as)+' · ciclo '+(i.ci||'—')+' · vence '+fdate(i.fin)+(i.lnr3&&i.liq?' · <b>liquidó '+fdate(i.liq)+'</b>':'')+(i.est==='pend'?(dias<0?' <span class="warn">('+(-dias)+'d vencido)</span>':' ('+dias+'d)'):'')+(i.at>0?' · <span class="warn">'+i.at+'d atraso</span>':'')+(i.tel?' · 📞 <a href="tel:'+esc(String(i.tel).replace(/[^\d+]/g,''))+'" data-stop="1">'+esc(i.tel)+'</a>':'')+'</div><div style="margin-top:3px"><span class="bd '+i.est+'">'+EST[i.est]+'</span>'+(i.renew?' <span class="rsub">renovó <b>'+fdate(i.nx.ini)+'</b> (ciclo '+(i.nx.ci||'?')+', '+esc((i.nx.as||'').split(' ').slice(0,2).join(' '))+')'+(i.liq?' · liquidó <b>'+fdate(i.liq)+'</b> · '+(dd(i.liq,i.nx.ini)<=0?'mismo día':dd(i.liq,i.nx.ini)+' d después'):'')+'</span>':(i.est==='lnr'&&i.liq?' <span class="rsub"><b>liquidó '+fdate(i.liq)+'</b> (hace '+dd(i.liq,today())+' d)</span>':''))+gestHTML(i,m)+'</div>'+noteHTML(m);
+    h+='<div class="rrow '+i.est+(i.cvenc?' cv':'')+'" data-row="'+i.id+'"><div class="t"><span>'+esc(i.cl)+' <span class="rsub">#'+i.cid+'</span></span><span>'+money(i.mo)+'</span></div><div class="rsub">'+esc(i.suc)+' · '+esc(i.as)+' · ciclo '+(i.ci||'—')+' · vence '+fdate(i.fin)+(i.lnr3&&i.liq?' · <b>liquidó '+fdate(i.liq)+'</b>':'')+(i.est==='pend'?(dias<0?' <span class="warn">('+(-dias)+'d vencido)</span>':' ('+dias+'d)'):'')+(i.at>0?' · <span class="warn">'+i.at+'d atraso</span>':'')+(i.tel?' · 📞 <a href="tel:'+esc(String(i.tel).replace(/[^\d+]/g,''))+'" data-stop="1">'+esc(i.tel)+'</a>':'')+'</div><div style="margin-top:3px"><span class="bd '+i.est+'">'+EST[i.est]+'</span>'+(i.renew?' <span class="rsub">renovó <b>'+fdate(i.nx.ini)+'</b> (ciclo '+(i.nx.ci||'?')+', '+esc((i.nx.as||'').split(' ').slice(0,2).join(' '))+')'+(i.liq?' · liquidó <b>'+fdate(i.liq)+'</b> · '+(dd(i.liq,i.nx.ini)<=0?'mismo día':dd(i.liq,i.nx.ini)+' d después'):'')+'</span>':(i.est==='lnr'&&i.liq?' <span class="rsub"><b>liquidó '+fdate(i.liq)+'</b> (hace '+dd(i.liq,today())+' d)</span>':''))+gestHTML(i,m)+dirHTML(i)+'</div>'+noteHTML(m);
     if(op){ h+='<div class="det" data-stop="1"><div>📞 <b>'+esc(i.tel||'sin teléfono')+'</b></div><div>🏪 '+esc(i.neg||'—')+'</div><div>🏠 '+esc(i.dom||'—')+'</div><div class="rsub">Historial: '+i.hist.map(x=>'c'+(x.ci||'?')+' '+fdate(x.ini)+'→'+fdate(x.fin)+' '+esc(x.st)).join(' · ')+'</div>';
       if(!i.renew){ const sel=i.g==='no'?'no|'+(m.mot||''):(i.g||''); h+='<div class="rbar"><select class="in" data-g="'+i.id+'"><option value="">Gestión…</option><optgroup label="✅ Compromiso (cuenta)">'+['tiempo','si'].map(x=>'<option value="'+x+'"'+(sel===x?' selected':'')+'>'+GL[x]+'</option>').join('')+'</optgroup><optgroup label="👀 En seguimiento (no cuenta)">'+SEG.map(x=>'<option value="'+x+'"'+(sel===x?' selected':'')+'>'+GL[x]+'</option>').join('')+'</optgroup><optgroup label="❌ No renueva — motivo">'+MOTIVOS.concat(m.mot&&!MOTIVOS.includes(m.mot)?[m.mot]:[]).map(x=>'<option value="no|'+x+'"'+(sel==='no|'+x?' selected':'')+'>'+x+'</option>').join('')+'</optgroup></select><label class="rsub">📅 fecha compromiso <input class="in" type="date" value="'+esc(m.fc||'')+'" data-fc="'+i.id+'"></label></div>'; }
+      if(!i.renew) h+='<div class="rbar"><label class="rsub">📞 Contacto el (última vez que se tocó la cuenta) <input class="in" type="date" value="'+esc(m.cd||'')+'" data-cd="'+i.id+'"></label></div>';
       (m.com||[]).slice().reverse().forEach(c=>{ h+='<div class="cm"><span class="rsub">'+fdate(c.d)+(c.a?' · '+esc(c.a):'')+'</span> '+esc(c.x)+'</div>'; });
       h+='<div class="rbar"><input class="in" style="flex:1" placeholder="Agregar comentario (sin teléfonos ni direcciones)…" data-cm="'+i.id+'"><button class="b" data-cmb="'+i.id+'">Guardar</button></div></div>'; }
     h+='</div>'; });
@@ -1671,7 +1675,7 @@ function askGest(id,v){
     const mm=marks[id]=marks[id]||{};
     if(isNo){ mm.g='no'; mm.no=true; mm.mot=v.slice(3); delete mm.fc; } else { mm.g=v; mm.no=false; delete mm.mot; mm.fc=fcI.value; }
     if(tx) (mm.com=mm.com||[]).push({d:today(),x:tx,a:AUTOR});
-    mm.ts=Date.now(); view.flash=id; save(); close(false); draw(); };
+    mm.cd=today(); mm.ts=Date.now(); view.flash=id; save(); close(false); draw(); };
   ov.querySelector('#gmOk').onclick=ok; ov.querySelector('#gmNo').onclick=()=>close(true);
   ov.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); ok(); } else if(e.key==='Escape'){ close(true); } });
   ov.addEventListener('click',e=>{ if(e.target===ov) close(true); });
@@ -1679,12 +1683,12 @@ function askGest(id,v){
 }
 function copyList(){
   const A=analyze(view.month), q=norm(view.q);
-  const L=srcOf(A).filter(i=>(view.filter==='arr'||view.filter==='leg'||view.filter==='lnr3'||hit(i,view.filter))&&lsubOk(i)&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)&&(view.filter!=='no'||!view.mot||((marks[i.id]||{}).mot||'')===view.mot)&&(!q||norm(i.cl).includes(q)||i.cid.includes(q)||i.id.includes(q))).sort((a,b)=>a.suc.localeCompare(b.suc)||a.as.localeCompare(b.as)||(a.fin||'').localeCompare(b.fin||''));
+  const L=srcOf(A).filter(i=>(view.filter==='arr'||view.filter==='leg'||view.filter==='lnr3'||hit(i,view.filter))&&lsubOk(i)&&anOk(i)&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)&&(view.filter!=='no'||!view.mot||((marks[i.id]||{}).mot||'')===view.mot)&&(!q||norm(i.cl).includes(q)||i.cid.includes(q)||i.id.includes(q))).sort((a,b)=>a.suc.localeCompare(b.suc)||a.as.localeCompare(b.as)||(a.fin||'').localeCompare(b.fin||''));
   if(!L.length){ view.msg='No hay clientes en esta lista.'; draw(); return; }
   const tit={lnr3:'LNR (liquidó sin renovar)',leg:'En legal',arr:'Arrastre de meses anteriores',seg:'En seguimiento',vis:'Visitas pendientes',por:'Por renovar',pt:'Pendientes',lnr:'Liquidó sin renovar',no:'No renueva',ren:'Renovados',adel:'Renovación adelantada',todos:'Vencimientos'}[view.filter];
   let out='*'+tit+' — '+(view.filter==='lnr3'?lnrWin()+(view.lsub?' · '+LSUB[view.lsub]:''):mname(view.month))+'* ('+L.length+')\n'; let cs=null;
   L.forEach((i,n)=>{ if(i.suc!==cs){ cs=i.suc; out+='\n*'+cs+'*\n'; } const m=marks[i.id]||{};
-    out+=(n+1)+'. '+i.cl+' — '+money(i.mo)+(i.tel?' · 📞 '+i.tel:'')+' · '+i.as.split(' ').slice(0,2).join(' ')+' · vence '+fdate(i.fin)+(i.liq?' · liquidó '+fdate(i.liq):'')+(i.renew?' · renovó '+fdate(i.nx.ini):'')+(i.g&&!i.renew?' · '+GL[i.g]+(i.g==='no'&&marks[i.id]&&marks[i.id].mot?' ('+marks[i.id].mot+')':'')+(i.fc&&i.g!=='no'?' · compromiso '+fdate(i.fc)+(i.cvenc?' VENCIDO':''):''):'')+(i.at>0?' · '+i.at+'d atraso':'')+(m.mot?' · '+m.mot:'')+'\n'+(view.filter==='lnr3'?(i.neg?'   🏪 '+i.neg+'\n':'')+(i.dom?'   🏠 '+i.dom+'\n':''):''); });
+    out+=(n+1)+'. '+i.cl+' — '+money(i.mo)+(i.tel?' · 📞 '+i.tel:'')+' · '+i.as.split(' ').slice(0,2).join(' ')+' · vence '+fdate(i.fin)+(i.liq?' · liquidó '+fdate(i.liq):'')+(dirx[i.id]&&dirx[i.id].an&&!i.renew?' · análisis: '+dirx[i.id].an:'')+(i.renew?' · renovó '+fdate(i.nx.ini):'')+(i.g&&!i.renew?' · '+GL[i.g]+(i.g==='no'&&marks[i.id]&&marks[i.id].mot?' ('+marks[i.id].mot+')':'')+(i.fc&&i.g!=='no'?' · compromiso '+fdate(i.fc)+(i.cvenc?' VENCIDO':''):''):'')+(i.at>0?' · '+i.at+'d atraso':'')+(m.mot?' · '+m.mot:'')+'\n'+(view.filter==='lnr3'?(i.neg?'   🏪 '+i.neg+'\n':'')+(i.dom?'   🏠 '+i.dom+'\n':''):''); });
   out+='\nPor favor denme el estatus de estos clientes.';
   const ok=()=>{ view.msg='Lista copiada — lista para WhatsApp.'; draw(); };
   const fb=()=>{ const ta=document.createElement('textarea'); ta.value=out; ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); let r=false; try{r=document.execCommand('copy');}catch(_){} ta.remove(); if(r) ok(); else { view.msg='No se pudo copiar.'; draw(); } };
@@ -1695,6 +1699,11 @@ const SEG=['visita','espera','prox'];
 function gestHTML(i,m){ if(i.renew||!i.g) return ''; let h=' <span class="gc g-'+i.g+'">'+(i.g==='no'?'❌ ':(SEG.includes(i.g)?'👀 ':'✅ '))+GL[i.g]+(i.g==='no'&&m.mot?': '+esc(m.mot):'')+'</span>';
   if(i.fc&&i.g!=='no'){ const dv=dd(i.fc,today()); h+=' <span class="gc g-fc">📅 '+fdate(i.fc)+'</span>'+(i.cvenc?' <span class="warn">⏰ vencido hace '+dv+' d — volver a preguntar</span>':(i.fc===today()?' <b>(hoy)</b>':'')); }
   return h; }
+function dirHTML(i){ const x=dirx[i.id]; if(!x) return ''; const an=x.an||'';
+  let h=an==='Aprobado'?' <span class="gc" style="background:#e6f4ea;color:#1e6b3a">🏛 Aprobado</span>':an==='Rechazo por análisis'?' <span class="gc" style="background:#fdecea;color:#b3261e">⛔ Rechazo por análisis'+(x.rc&&x.rc!=='-'?' ('+esc(String(x.rc))+')':'')+'</span>':an?' <span class="gc" style="background:#fff4e0;color:#9a6200">❔ '+esc(an)+'</span>':'';
+  if(x.ad!=null&&x.ad!==''&&!isNaN(+x.ad)) h+=' <span class="rsub">· prom. atraso '+(+x.ad).toFixed(1)+' d</span>';
+  return h; }
+const anOk=i=>!view.an||(dirx[i.id]&&(dirx[i.id].an||'')===view.an);
 function noteHTML(m){ const c=(m.com||[])[(m.com||[]).length-1]; return c?'<div class="lastnote"><b>💬 '+esc(c.x)+'</b> <span class="rsub">('+fdate(c.d)+(c.a?' · '+esc(c.a):'')+')</span></div>':''; }
 function save(){ jset('marks',marks); jset('comp',comp); jset('cfg',cfg); }
 document.addEventListener('click',e=>{
@@ -1705,6 +1714,7 @@ document.addEventListener('click',e=>{
     if(k==='close') $('#rnvPanel').classList.remove('on');
     else if(k==='up') $('#rnvFile').click();
     else if(k==='impm') $('#rnvImp').click();
+    else if(k==='dir') $('#rnvDir').click();
     else if(k==='expx'){ view.exp=false; draw(); }
     else if(k==='expm'){ if(GER||!cart){ if(!GER){ view.msg='Carga la cartera para exportar las marcas por oficina.'; draw(); } else doExport(''); } else { view.exp=true; draw(); } }
     else if(k==='copylist'){ copyList(); }
@@ -1718,10 +1728,11 @@ document.addEventListener('click',e=>{
   const ex=t.closest('[data-exp]'); if(ex){ doExport(ex.dataset.exp); return; }
   const gm=t.closest('[data-gm]'); if(gm){ e.preventDefault(); view.month=gm.dataset.gm; draw(); $('#rnvPanel').scrollTop=0; return; }
   const rj=t.closest('[data-rej]'); if(rj){ view.mot=(view.filter==='no'&&view.mot===rj.dataset.rej)?'':rj.dataset.rej; view.filter='no'; draw(); return; }
+  const an=t.closest('[data-an]'); if(an){ view.an=an.dataset.an; draw(); return; }
   const ls=t.closest('[data-ls]'); if(ls){ view.lsub=ls.dataset.ls; draw(); return; }
   const f=t.closest('[data-f]'); if(f){ view.filter=f.dataset.f; view.mot=''; view.lsub=''; draw(); return; }
   const no=t.closest('[data-no]'); if(no){ const id=no.dataset.no, m=marks[id]=marks[id]||{}; if(!m.no&&!m.mot){ view.msg='Primero elige el motivo.'; } else m.no=!m.no; save(); draw(); return; }
-  const cb=t.closest('[data-cmb]'); if(cb){ const id=cb.dataset.cmb, inp=document.querySelector('[data-cm="'+id+'"]'), x=inp&&inp.value.trim(); if(x){ const m=marks[id]=marks[id]||{}; (m.com=m.com||[]).push({d:today(),x,a:AUTOR}); m.ts=Date.now(); view.flash=id; save(); draw(); } return; }
+  const cb=t.closest('[data-cmb]'); if(cb){ const id=cb.dataset.cmb, inp=document.querySelector('[data-cm="'+id+'"]'), x=inp&&inp.value.trim(); if(x){ const m=marks[id]=marks[id]||{}; (m.com=m.com||[]).push({d:today(),x,a:AUTOR}); m.cd=today(); m.ts=Date.now(); view.flash=id; save(); draw(); } return; }
   if(t.closest('[data-stop]')) return;
   const row=t.closest('[data-row]'); if(row){ view.open=view.open===row.dataset.row?null:row.dataset.row; draw(); }
 });
@@ -1732,8 +1743,48 @@ document.addEventListener('change',e=>{ const t=e.target; if(!t.closest('#rnvPan
   else if(t.dataset.comp!=null){ const c=comp[view.month]=comp[view.month]||{}; if(t.value==='') delete c[t.dataset.comp]; else { const sx=analyze(view.month).sucs[t.dataset.comp]; c[t.dataset.comp]=Math.max(0,Math.min(+t.value||0,sx?sx.por:+t.value)); } save(); draw(); }
   else if(t.dataset.a==='mot'){ view.mot=t.value; draw(); }
   else if(t.dataset.g!=null){ const id=t.dataset.g, v=t.value; if(v===''){ const m=marks[id]=marks[id]||{}; delete m.g; delete m.mot; m.no=false; save(); draw(); } else askGest(id,v); }
-  else if(t.dataset.fc!=null){ const m=marks[t.dataset.fc]=marks[t.dataset.fc]||{}; if(t.value) m.fc=t.value; else delete m.fc; m.ts=Date.now(); view.flash=t.dataset.fc; save(); draw(); } });
+  else if(t.dataset.fc!=null){ const m=marks[t.dataset.fc]=marks[t.dataset.fc]||{}; if(t.value) m.fc=t.value; else delete m.fc; m.ts=Date.now(); view.flash=t.dataset.fc; save(); draw(); }
+  else if(t.dataset.cd!=null){ const m=marks[t.dataset.cd]=marks[t.dataset.cd]||{}; if(t.value) m.cd=t.value; else delete m.cd; save(); draw(); } });
 document.addEventListener('input',e=>{ const t=e.target; if(t.dataset&&t.dataset.a==='q'&&t.closest('#rnvPanel')){ view.q=t.value; const p=t.selectionStart; draw(); const n=document.querySelector('[data-a="q"]'); if(n){n.focus(); try{n.setSelectionRange(p,p);}catch(_){}} } });
+// Llena S–V del Excel de dirección con las marcas (cruce por SafiCreditoID). No pisa celdas que ya traen dato.
+async function fillDireccion(file){
+  try{ await loadLib(); }catch(err){ view.msg=err.message; draw(); return; }
+  let wb; try{ wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true}); }catch(err){ view.msg='No pude leer ese Excel.'; draw(); return; }
+  const ws=wb.Sheets[wb.SheetNames[0]]; if(!ws||!ws['!ref']){ view.msg='El Excel está vacío.'; draw(); return; }
+  const rg=XLSX.utils.decode_range(ws['!ref']), col={};
+  for(let c=rg.s.c;c<=rg.e.c;c++){ const h=ws[XLSX.utils.encode_cell({r:0,c})]; if(h) col[norm(h.v)]=c; }
+  const cI=col.saficreditoid, cS=col.fechaultimocontacto, cT=col.resultadodegestion, cU=col.fechacompromiso, cV=col.comentarios, cE=col.sucursal;
+  if(cI==null||cS==null||cT==null||cU==null||cV==null){ view.msg='No encontré las columnas SafiCreditoID, Fecha último contacto, Resultado de gestión, Fecha compromiso y Comentarios en la fila 1.'; draw(); return; }
+  const byC={}; if(cart) cart.rows.forEach(r=>(byC[r.cid]=byC[r.cid]||[]).push(r));
+  const renov=id=>{ if(!cart) return false; const r=cart.rows.find(x=>x.id===id); if(!r) return false; return (byC[r.cid]||[]).some(x=>x!==r&&(x.ini||'')>(r.ini||'')); };
+  const put=(r,c,v,date)=>{ const a=XLSX.utils.encode_cell({r,c}), x=ws[a]; if(x&&x.v!=null&&x.v!=='') return false; ws[a]=date?{t:'d',v:new Date(v+'T12:00:00'),z:'dd/mm/yyyy'}:{t:'s',v:String(v)}; return true; };
+  const f2=d=>d.slice(8,10)+'/'+d.slice(5,7);
+  // Guarda el análisis de dirección (AC), promedio de atraso (AD) y bitácora para verlo y filtrarlo en cada cliente
+  const cA=col.resultadoanalisis, cD=col.promdiasatrasobase, cR=col.rechazosenbitacora, cL=col.ultimoestatusanalisis;
+  let nd=0; if(cA!=null||cD!=null){ dirx={}; for(let r=1;r<=rg.e.r;r++){ const c0=ws[XLSX.utils.encode_cell({r,c:cI})]; if(!c0||c0.v==null) continue; const g=c=>{ const x=c!=null&&ws[XLSX.utils.encode_cell({r,c})]; return x&&x.v!=null?x.v:''; };
+    dirx[String(c0.v).trim()]={an:String(g(cA)||''),ad:g(cD),rc:g(cR),ul:String(g(cL)||'')}; nd++; } jset('dir',dirx); }
+  let ok=0, ren=0, sin={}, n=0;
+  for(let r=1;r<=rg.e.r;r++){
+    const c0=ws[XLSX.utils.encode_cell({r,c:cI})]; if(!c0||c0.v==null) continue; n++;
+    const id=String(c0.v).trim(), m=marks[id]||{}, com=(m.com||[]);
+    const dts=m.cd?[m.cd]:com.map(c=>c.d).concat(m.ts?[new Date(m.ts-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10)]:[]).sort();
+    let t=m.g?GL[m.g]+(m.g==='no'&&m.mot?': '+m.mot:''):'';
+    if(!t&&renov(id)){ t='Renovado'; ren++; }
+    if(!t&&!com.length){ const e=cE!=null&&ws[XLSX.utils.encode_cell({r,c:cE})]; const k=e?String(e.v):'(sin oficina)'; sin[k]=(sin[k]||0)+1; continue; }
+    let any=false;
+    if(dts.length) any=put(r,cS,dts[dts.length-1],true)||any;
+    if(t) any=put(r,cT,t)||any;
+    if(m.fc&&m.g!=='no') any=put(r,cU,m.fc,true)||any;
+    if(com.length) any=put(r,cV,com.slice(-3).map(c=>f2(c.d)+' '+c.x).join(' | ').slice(0,400))||any;
+    if(any) ok++;
+  }
+  const nm=(file.name||'renovaciones.xlsx').replace(/\.xlsx?$/i,'');
+  XLSX.writeFile(wb,nm+'_llenado_'+today()+'.xlsx',{cellDates:true});
+  const falta=Object.entries(sin).map(([k,v])=>k+': '+v).join(' · ');
+  view.msg='📋 Excel de dirección listo: '+ok+' de '+n+' filas llenadas ('+ren+' como Renovado)'+(nd?' · análisis y prom. de atraso cargados de '+nd+' clientes (filtro 🏛 Análisis).':'.')+(falta?' Sin gestión capturada → '+falta+'.':'');
+  draw();
+}
+$('#rnvDir').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(f) fillDireccion(f); });
 $('#rnvImp').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(f) importFile(f); });
 $('#rnvFile').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(f) onFile(f); });
 idbGet('cartera').then(c=>{ if(c){ cart=c; const m=monthsList(), mes=today().slice(0,7); view.month=m.includes(mes)?mes:(m[m.length-1]||mes); } }).catch(()=>{});
