@@ -373,7 +373,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.21.0';
+const VERSION='2.21.1';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -1487,6 +1487,9 @@ function parseAOA(aoa,pending){
 }
 async function onFile(file){
   try{ view.msg='Leyendo…'; draw(); await loadLib(); const buf=await file.arrayBuffer(); const aoa=readSheet(buf);
+    if(aoa.slice(0,5).some(row=>{ const h=(row||[]).map(norm); return h.includes('resultadodegestion')&&h.includes('fechaultimocontacto'); })){   // es el Excel de dirección, no la cartera
+      if(GER){ view.msg='Ese es el Excel de dirección, no la cartera. Ese archivo se llena desde la Consola GP.'; draw(); return; }
+      view.msg=''; draw(); await fillDireccion(file); return; }
     const r=parseAOA(aoa); if(r.err){view.msg=r.err;draw();return;}
     if(r.missing){ view.map={...r,name:file.name}; view.msg=''; draw(); return; }
     await finish(r.rows,file.name);
