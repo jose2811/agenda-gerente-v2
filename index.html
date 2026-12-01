@@ -373,7 +373,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.19.0';
+const VERSION='2.20.0';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -490,6 +490,7 @@ const mesaReal=D=>pipeline.filter(p=>p.h.en&&p.h.en.d===D);
 function desComp(D,cut){
   return pipeline.filter(p=>{
     const pin=at(p.h.pin,D,cut); if(!pin) return false;
+    if(at(p.h.re,D,cut)) return false;                  // rechazado (ese día o antes): ya no cuenta para desembolsar
     const f=at(finOf(p),D,cut);
     return !f||f.d>=D;
   });
@@ -505,7 +506,7 @@ const sumD=l=>l.reduce((s,p)=>s+amt(p),0);
 const byId=id=>pipeline.find(p=>p.id===id);
 function getSets(D){
   const day=getDay(D);
-  if(day.lock) return {locked:true, mesa:day.lock.mesa.map(byId).filter(Boolean), des:day.lock.des.map(byId).filter(Boolean)};
+  if(day.lock) return {locked:true, mesa:day.lock.mesa.map(byId).filter(Boolean), des:day.lock.des.map(byId).filter(p=>p&&!(p.h.re&&p.h.re.d<=D))};   // un rechazado nunca cuenta como desembolso
   return {locked:false, mesa:mesaProy(D,null), des:desComp(D,null)};
 }
 function stN(p){
