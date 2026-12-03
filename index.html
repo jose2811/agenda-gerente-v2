@@ -373,7 +373,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.21.1';
+const VERSION='2.21.2';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -1340,7 +1340,7 @@ setTimeout(certPopup,600);
     }
     async function aplicar(){
       try{ const reg = await navigator.serviceWorker.getRegistration(); if(reg) await reg.update(); }catch(e){}
-      try{ const ks = await caches.keys(); await Promise.all(ks.filter(k=>k.startsWith(PFX)).map(k=>caches.delete(k))); }catch(e){}
+      // (ya NO se borra el caché aquí: si la señal se cae justo ahora, la app debe poder abrir con la copia guardada)
       location.reload();
     }
     async function revisar(modo){
