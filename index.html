@@ -80,6 +80,17 @@ h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute
 .c7l .pct{justify-self:end;min-width:0;padding:2px 6px}
 .c7f{margin-top:6px;font-size:12px;font-weight:700;color:var(--bad);text-align:right}
 @media(max-width:380px){.c7l{grid-template-columns:minmax(0,1.2fr) 3.4em 6.4em 3.4em;gap:6px}}
+.tab small{font-weight:700}#caTabN:not(:empty){background:var(--bad);color:#fff;border-radius:99px;padding:0 6px;margin-left:4px;font-size:10.5px}
+.tabs{gap:4px}.tab{font-size:11.5px;padding:9px 2px}
+.datelbl{display:grid;gap:2px;font-size:10.5px;font-weight:600;color:var(--muted)}.datelbl .field{padding:7px 8px}
+.tipo small{font-weight:600;opacity:.85}
+.cs{border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:10px;background:var(--surface);padding:10px 12px;margin-bottom:10px;display:grid;gap:5px}
+.cs.w3{border-left-color:var(--warn)}.cs.w7{border-left-color:var(--bad)}.cs.done{opacity:.75;border-left-color:var(--ok)}
+.cs-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--muted)}
+.cs-d{font-family:var(--mono);border-radius:99px;padding:2px 9px;background:var(--soft);color:var(--ink)}.cs.w3 .cs-d{background:var(--warn-soft);color:var(--warn)}.cs.w7 .cs-d{background:var(--bad-soft);color:var(--bad)}
+.cs-n{font-size:14.5px}.cs-a{font-size:11.5px;font-weight:700;color:var(--m1)}.cs-m{font-size:13px;white-space:pre-wrap;word-break:break-word}
+.cs-log{font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:4px}.cs-log div{margin-top:2px}
+.cs .b{display:flex;gap:6px;flex-wrap:wrap}.cs .b .btn{padding:6px 10px;font-size:12px}
 .row{border-bottom:1px dashed var(--line);border-left:4px solid transparent;padding:11px 0 11px 8px;margin-left:-8px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
 .row:last-child{border-bottom:0}
 .row.c0{border-left-color:var(--pe)}.row.c1{border-left-color:var(--m1)}.row.c2{border-left-color:var(--m2)}.row.c3{border-left-color:var(--bad)}.row.c4{border-left-color:var(--m4)}.row.c5{border-left-color:var(--m5)}.row.c6{border-left-color:var(--m6)}
@@ -243,9 +254,10 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
   <div style="display:flex;gap:8px;margin:0 0 10px"><button type="button" id="rnvOpen" style="flex:1;padding:12px;border:0;border-radius:10px;background:#B4571F;color:#fff;font-weight:700;font-size:14px;cursor:pointer">🔁 Renovaciones</button><button type="button" id="rnvOpenLnr" style="flex:1;padding:12px;border:0;border-radius:10px;background:#1F6F5C;color:#fff;font-weight:700;font-size:14px;cursor:pointer">🎯 LNR</button></div>
 
   <div class="tabs" role="tablist">
-    <button class="tab" role="tab" data-v="resumen" aria-selected="true">📋 Resumen general</button>
-    <button class="tab" role="tab" data-v="seg" aria-selected="false">🌱 Seguimiento a Desembolsos</button>
-    <button class="tab" role="tab" data-v="equipo" aria-selected="false">👥 Mi Equipo</button>
+    <button class="tab" role="tab" data-v="resumen" aria-selected="true">📋 Resumen</button>
+    <button class="tab" role="tab" data-v="seg" aria-selected="false">🌱 Desembolsos</button>
+    <button class="tab" role="tab" data-v="casos" aria-selected="false">🧭 Seguimientos<span id="caTabN"></span></button>
+    <button class="tab" role="tab" data-v="equipo" aria-selected="false">👥 Equipo</button>
   </div>
 
   <!-- ============ RESUMEN ============ -->
@@ -267,8 +279,8 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 
     <div class="card" id="solCard">
       <h3>📌 Solicitudes y pendientes con GP</h3>
-      <div class="sub" style="margin-bottom:8px">Tickets, incentivos, apoyos… lo que necesitas de GP. Se queda aquí hasta que lo marques resuelto y viaja en tu siguiente envío.</div>
-      <select class="field" id="solTipo" style="margin-bottom:8px"><option value="ticket">🎫 Ticket</option><option value="incentivo">💰 Incentivo</option><option value="apoyo">🙋 Apoyo</option><option value="otro">📝 Otro</option></select>
+      <div class="sub" style="margin-bottom:8px">Incentivos, apoyos… lo que necesitas de GP. Los tickets y créditos atorados van en la pestaña 🧭 Seguimientos. Se queda aquí hasta que lo marques resuelto y viaja en tu siguiente envío.</div>
+      <select class="field" id="solTipo" style="margin-bottom:8px"><option value="incentivo">💰 Incentivo</option><option value="apoyo">🙋 Apoyo</option><option value="otro">📝 Otro</option></select>
       <textarea class="field" id="solTexto" placeholder="¿Qué necesitas de GP?"></textarea>
       <button class="btn pri" id="solAdd" type="button" style="width:100%;margin-top:8px">+ Agregar pendiente</button>
       <div id="solList" style="margin-top:10px"></div>
@@ -281,6 +293,48 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
       <button class="btn gp" id="btnSend" type="button">📲 Enviar datos a GP</button>
     </div>
     <div class="lastsend" id="lastSend"></div>
+  </section>
+
+  <!-- ============ SEGUIMIENTOS (casos atorados) ============ -->
+  <section class="view" id="v-casos">
+    <div class="sub" style="margin:0 2px 8px">Créditos o trámites atorados: tickets, excepciones o VoBo especiales, rechazos que estás peleando. GP los ve en su consola y los escala. Se quedan aquí hasta que los marques resueltos.</div>
+    <details class="add" id="caDet">
+      <summary>+ Agregar caso atorado</summary>
+      <div class="addbox">
+        <div class="tipolbl">¿Qué tipo de caso es?</div>
+        <div class="tipos" id="caTipos" role="group">
+          <button type="button" class="tipo" data-catipo="ticket" aria-pressed="true">🎫 Ticket</button>
+          <button type="button" class="tipo" data-catipo="excep" aria-pressed="false">🔓 Excepción / VoBo</button>
+          <button type="button" class="tipo" data-catipo="recon" aria-pressed="false">⚖️ Rechazo en reconsideración</button>
+          <button type="button" class="tipo" data-catipo="otro" aria-pressed="false">📝 Otro</button>
+        </div>
+        <div class="two">
+          <input class="field" id="caTicket" inputmode="numeric" placeholder="# de ticket" autocomplete="off">
+          <label class="datelbl">Se levantó el<input class="field" id="caFecha" type="date"></label>
+        </div>
+        <div class="two">
+          <input class="field" id="caCliente" placeholder="Nombre del cliente" autocomplete="off">
+          <input class="field" id="caMonto" inputmode="numeric" placeholder="Monto del crédito $" autocomplete="off">
+        </div>
+        <div class="tipolbl">¿Quién lo resuelve?</div>
+        <div class="tipos" id="caAreas" role="group">
+          <button type="button" class="tipo" data-caarea="mai2" aria-pressed="false">MAI 2<br><small>Caty</small></button>
+          <button type="button" class="tipo" data-caarea="gen" aria-pressed="false">General<br><small>Abel</small></button>
+        </div>
+        <textarea class="field" id="caMotivo" rows="3" placeholder="¿Por qué está atorado?"></textarea>
+        <div class="chips" id="caQ">
+          <button type="button" class="chip" data-caq="Autorizado y no avanza en MAI 2">Autorizado, no avanza</button>
+          <button type="button" class="chip" data-caq="En proceso de autorización">En autorización</button>
+          <button type="button" class="chip" data-caq="Sin respuesta del área">Sin respuesta</button>
+          <button type="button" class="chip" data-caq="Falla de sistema">Falla de sistema</button>
+          <button type="button" class="chip" data-caq="Falta VoBo especial">Falta VoBo</button>
+        </div>
+        <button class="btn pri" id="caAdd" type="button">Guardar caso</button>
+      </div>
+    </details>
+    <div id="caList"></div>
+    <button class="linkbtn" id="caToggle" type="button" style="display:none"></button>
+    <div id="caDone"></div>
   </section>
 
   <!-- ============ SEGUIMIENTO ============ -->
@@ -372,7 +426,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
     </div>
   </details>
 
-  <div class="footer">— created by <b>Joe Fdz &amp; Claude !!</b> · v2.22.0 —</div>
+  <div class="footer">— created by <b>Joe Fdz &amp; Claude !!</b> · v2.23.0 —</div>
 </div>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -382,7 +436,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.22.1';
+const VERSION='2.23.0';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -449,7 +503,7 @@ const REGION_DEFAULT='Jalisco';
 let cfg={gerente:'',sucursal:''};
 let asesores=[];
 let pipeline=[];
-let solicitudes=[];
+let solicitudes=[], casos=[], caTipo='ticket', caArea='', caDoneOpen=false;
 let fecha=todayStr();
 const openRows={};
 let fStage='abiertas', fAs='', fQ='';
@@ -460,6 +514,8 @@ function loadAll(){
   asesores=jget('asesores',[]).map(a=>({...a,activo:a.activo!==false,fechaAlta:a.fechaAlta||null,fechaNacimiento:a.fechaNacimiento||null,ausencia:a.ausencia||null}));
   pipeline=jget('pipeline',[]);
   solicitudes=jget('solicitudes',[]);
+  casos=jget('casos',[]);
+  { const lun=mondayOf(todayStr()), n1=casos.length; casos=casos.filter(c=>c.estado!=='resuelto'||(c.resueltoEn||'').slice(0,10)>=lun); if(casos.length!==n1) jset('casos',casos); } // limpieza semanal: lo resuelto antes del lunes sale
   // limpia lo cerrado hace más de 35 días (lo reciente se queda para reconstruir la semana)
   const lim=addDays(todayStr(),-35);
   const n0=pipeline.length;
@@ -469,6 +525,7 @@ function loadAll(){
 function savePipeline(){ jset('pipeline',pipeline); }
 function saveAsesores(){ jset('asesores',asesores); }
 function saveSol(){ jset('solicitudes',solicitudes); }
+function saveCasos(){ jset('casos',casos); }
 
 const blankDay=()=>({fichas:{real:null,total:null},mora17:{real:null,total:null},c7:{tn:null,tm:null,cn:null,cm:null,rn:null,rm:null},mora860:{real:null,comp:null},aprob:null,lock:null});
 function getDay(D){
@@ -766,6 +823,34 @@ function renderSol(){
   $('#solDone').innerHTML=(solDoneOpen?rs:[]).map(x=>'<div class="sol done" data-id="'+x.id+'"><div class="t"><span>'+(SOL_T[x.tipo]||SOL_T.otro)+'</span><span>resuelta '+solEdad(x.resueltoEn||x.creado)+'</span></div><div>'+esc(x.texto)+'</div><div class="b"><button class="btn" data-sol="reopen" type="button">↩ Reabrir</button><button class="btn" data-sol="del" type="button">🗑</button></div></div>').join('');
 }
 
+/* ================= pintado: Seguimientos (casos atorados) ================= */
+const CA_T={ticket:'🎫 Ticket',excep:'🔓 Excepción / VoBo',recon:'⚖️ Rechazo en reconsideración',otro:'📝 Otro'};
+const CA_A={mai2:'MAI 2 · Caty',gen:'General · Abel'};
+const caDias=d=>{ if(!d) return 0; return Math.max(0,Math.round((new Date(todayStr()+'T00:00:00')-new Date(d.slice(0,10)+'T00:00:00'))/864e5)); };
+const caTxtDias=n=>n===0?'hoy':n===1?'1 día':n+' días';
+function renderCasos(){
+  const ab=casos.filter(c=>c.estado!=='resuelto').sort((a,b)=>(a.abierto||'').localeCompare(b.abierto||''));
+  const rs=casos.filter(c=>c.estado==='resuelto').sort((a,b)=>(b.resueltoEn||'').localeCompare(a.resueltoEn||''));
+  const card=(c,done)=>{
+    const n=caDias(c.abierto), cls=done?'done':(n>=7?'w7':n>=3?'w3':'');
+    const notas=(c.notas||[]).map(x=>'<div>📝 '+fd(x.d.slice(0,10))+' · '+esc(x.x)+'</div>').join('');
+    return '<div class="cs '+cls+'" data-id="'+c.id+'"><div class="cs-t"><span>'+(CA_T[c.tipo]||CA_T.otro)+(c.ticket?' · #'+esc(c.ticket):'')+'</span><span class="cs-d">'+(done?'resuelto '+fd((c.resueltoEn||'').slice(0,10)):caTxtDias(n))+'</span></div>'
+      +'<div class="cs-n"><b>'+esc(c.cliente)+'</b>'+(c.monto?' · '+money(c.monto):'')+'</div>'
+      +'<div class="cs-a">'+(CA_A[c.area]||'')+' · abierto el '+fd(c.abierto||'')+'</div>'
+      +'<div class="cs-m">'+esc(c.motivo)+'</div>'
+      +(notas||c.resNota?'<div class="cs-log">'+notas+(c.resNota?'<div>✅ '+esc(c.resNota)+'</div>':'')+'</div>':'')
+      +'<div class="b">'+(done?'<button class="btn" data-cs="reopen" type="button">↩ Reabrir</button>':'<button class="btn" data-cs="nota" type="button">+ Nota</button><button class="btn pri" data-cs="done" type="button">✓ Resuelto</button><button class="btn" data-cs="edit" type="button">✏️</button><button class="btn" data-cs="swap" type="button">↔ '+(c.area==='mai2'?'General':'MAI 2')+'</button><button class="btn" data-cs="del" type="button">🗑</button>')+'</div></div>';
+  };
+  $('#caList').innerHTML=ab.length?ab.map(c=>card(c,false)).join(''):'<div class="empty">Sin casos atorados 👌</div>';
+  const tg=$('#caToggle'); tg.style.display=rs.length?'':'none'; tg.textContent=(caDoneOpen?'▴ Ocultar':'▾ Ver')+' resueltos de la semana ('+rs.length+')';
+  $('#caDone').innerHTML=caDoneOpen?rs.map(c=>card(c,true)).join(''):'';
+  $('#caTabN').textContent=ab.length?String(ab.length):'';
+  $$('#caTipos [data-catipo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.catipo===caTipo)));
+  $$('#caAreas [data-caarea]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.caarea===caArea)));
+  const ft=$('#caFecha'); if(ft&&!ft.value) ft.value=todayStr();
+  $('#caTicket').placeholder=caTipo==='ticket'?'# de ticket':'# de ticket (si lo hay)';
+}
+
 /* ================= pintado: Seguimiento ================= */
 function chipCount(k){
   const vis=pipeline.filter(visibleP);
@@ -1033,7 +1118,7 @@ function posTestTab(){
   t.style.top=Math.round(70+p*(innerHeight-70-60-t.offsetHeight))+'px';
 }
 addEventListener('scroll',posTestTab,{passive:true}); addEventListener('resize',posTestTab);
-function renderAll(){ renderHeader(); renderResumen(); renderSol(); renderSeg(); renderEquipo(); }
+function renderAll(){ renderHeader(); renderResumen(); renderSol(); renderCasos(); renderSeg(); renderEquipo(); }
 
 function eliminarProspecto(p){
   ask('Eliminar «'+esc(p.name)+'»','Solo para <b>duplicados o errores de captura</b>. Se borra de tu pipeline y deja de contar en todo (compromiso, real, mesa). Queda en la bitácora con tu motivo y GP lo ve. Si el cliente fue rechazado de verdad, no lo borres: márcalo Rechazado.','Eliminar',true,r=>{
@@ -1117,7 +1202,7 @@ function buildExport(full){
   if(!full) dates=dates.filter(d=>d>=from);
   dates.sort();
   const data={formato:'agenda-gerente-v2',version:VERSION,exportedAt:new Date().toISOString(),sucursal:cfg.sucursal||'',gerente:cfg.gerente||'',region:cfg.region||REGION_DEFAULT,fechaVista:fecha,
-    asesores,solicitudes:full?solicitudes:solicitudes.filter(x=>x.estado!=='resuelta'||solDias(x.resueltoEn||x.creado)<=14),
+    asesores,casos,solicitudes:full?solicitudes:solicitudes.filter(x=>x.estado!=='resuelta'||solDias(x.resueltoEn||x.creado)<=14),
     dias:{},resumenDias:{},compromisoLog:{},metas:{},eliminados:jget('eliminados',[])};
   const pip=full?pipeline:pipeline.filter(p=>{ const f=finOf(p); return !f||f.d>=cutoff; });
   data.pipeline=full?pip:pip.map(p=>{ const c={...p}; delete c.log; return c; });
@@ -1202,12 +1287,13 @@ async function cargarCopia(file){
     const stale=local&&data.exportedAt&&local>data.exportedAt?'<p style="color:#B3261E;font-weight:700;margin:0">⚠ Este aparato tiene cambios más recientes que la copia (última edición aquí: '+new Date(local).toLocaleString('es-MX')+'). Se perderían.</p>':'';
     ask('Cargar copia y reemplazar este aparato',stale+'Se cargarán los datos de <b>'+esc(data.sucursal||'sin sucursal')+'</b> ('+esc(data.gerente||'sin nombre')+'), guardados el '+new Date(data.exportedAt).toLocaleString('es-MX')+': '+(data.pipeline||[]).length+' prospecto(s), '+(data.asesores||[]).length+' asesor(es). Lo que hay aquí se reemplaza.','Sí, cargar y reemplazar',false,()=>{
       try{
-        ['config','asesores','pipeline','solicitudes'].forEach(lsDel);
+        ['config','asesores','pipeline','solicitudes','casos'].forEach(lsDel);
         lsKeys('dia:').concat(lsKeys('meta:'),lsKeys('complog:')).forEach(lsDel);
         lsSet('config',JSON.stringify({gerente:data.gerente||'',sucursal:data.sucursal||''}));
         lsSet('asesores',JSON.stringify(data.asesores||[]));
         lsSet('pipeline',JSON.stringify(data.pipeline||[]));
         lsSet('solicitudes',JSON.stringify(data.solicitudes||[]));
+        lsSet('casos',JSON.stringify(data.casos||[]));
         Object.keys(data.dias||{}).forEach(d=>lsSet('dia:'+d,JSON.stringify(data.dias[d])));
         Object.keys(data.metas||{}).forEach(d=>lsSet('meta:'+d,JSON.stringify(data.metas[d])));
         Object.keys(data.compromisoLog||{}).forEach(d=>lsSet('complog:'+d,JSON.stringify(data.compromisoLog[d])));
@@ -1256,6 +1342,31 @@ document.addEventListener('click',e=>{
   const pn=t.closest('[data-pin]'); if(pn&&!pn.disabled){ const p=byId(pn.dataset.pin); if(p) togglePin(p); return; }
   const nt=t.closest('[data-nota]'); if(nt){ const p=byId(nt.dataset.nota); if(p) addNota(p); return; }
   const ed=t.closest('[data-edit]'); if(ed&&ed.tagName==='BUTTON'){ const p=byId(ed.dataset.edit); if(p) editProspect(p); return; }
+  // seguimientos (casos atorados)
+  const cty=t.closest('[data-catipo]'); if(cty){ caTipo=cty.dataset.catipo; renderCasos(); return; }
+  const car=t.closest('[data-caarea]'); if(car){ caArea=car.dataset.caarea; renderCasos(); return; }
+  const cq=t.closest('[data-caq]'); if(cq){ const ta=$('#caMotivo'); ta.value=(ta.value.trim()?ta.value.trim()+'. ':'')+cq.dataset.caq; ta.focus(); return; }
+  if(t.id==='caToggle'){ caDoneOpen=!caDoneOpen; renderCasos(); return; }
+  if(t.id==='caAdd'){
+    const g=id=>$('#'+id).value.trim(), tk=g('caTicket'), cli=g('caCliente'), mot=g('caMotivo'), fch=$('#caFecha').value||todayStr();
+    if(caTipo==='ticket'&&!tk){ toast('Falta el número de ticket'); $('#caTicket').focus(); return; }
+    if(!cli){ toast('Falta el nombre del cliente'); $('#caCliente').focus(); return; }
+    if(!caArea){ toast('Elige quién lo resuelve: MAI 2 o General'); return; }
+    if(!mot){ toast('Cuenta por qué está atorado'); $('#caMotivo').focus(); return; }
+    const now=new Date().toISOString();
+    casos.push({id:'c'+uid(),tipo:caTipo,ticket:tk,abierto:fch,cliente:cli,monto:parseNum(g('caMonto')),area:caArea,motivo:mot,notas:[],estado:'abierto',creado:now,actualizado:now});
+    saveCasos(); ['caTicket','caCliente','caMonto','caMotivo'].forEach(id=>$('#'+id).value=''); $('#caFecha').value=todayStr(); caArea=''; $('#caDet').open=false; renderCasos(); toast('Caso guardado — GP lo ve en tu siguiente envío'); return;
+  }
+  const csb=t.closest('[data-cs]'); if(csb){
+    const c=casos.find(x=>x.id===csb.closest('.cs').dataset.id); if(!c) return; const act=csb.dataset.cs, now=new Date().toISOString();
+    if(act==='nota'){ ask('Nota del caso','Qué ha pasado desde la última vez (con quién hablaste, qué te contestaron).','Guardar nota',true,r=>{ (c.notas=c.notas||[]).push({d:new Date().toISOString(),x:r}); c.actualizado=new Date().toISOString(); saveCasos(); renderCasos(); },{ph:'Nota'}); return; }
+    if(act==='done'){ ask('Caso resuelto','¿Cómo quedó?','Marcar resuelto',true,r=>{ c.estado='resuelto'; c.resueltoEn=new Date().toISOString(); c.resNota=r; c.actualizado=c.resueltoEn; saveCasos(); renderCasos(); },{quick:['Se autorizó','Se desembolsó','Se rechazó definitivo','Se resolvió en sistema'],ph:'Cómo quedó'}); return; }
+    if(act==='edit'){ ask('Editar motivo','Corrige el motivo de por qué está atorado.','Guardar',true,r=>{ c.motivo=r; c.actualizado=new Date().toISOString(); saveCasos(); renderCasos(); },{ph:'Motivo'}); const mr=$('#mReason'); if(mr) mr.value=c.motivo; return; }
+    if(act==='swap'){ c.area=c.area==='mai2'?'gen':'mai2'; c.actualizado=now; }
+    if(act==='reopen'){ c.estado='abierto'; delete c.resueltoEn; delete c.resNota; c.actualizado=now; }
+    if(act==='del'){ ask('Borrar caso','Solo si se capturó por error. Si ya se resolvió, márcalo como resuelto.','Sí, borrar',false,()=>{ casos=casos.filter(x=>x.id!==c.id); saveCasos(); renderCasos(); }); return; }
+    saveCasos(); renderCasos(); return;
+  }
   // solicitudes
   if(t.id==='solAdd'){
     const ta=$('#solTexto'), tx=ta.value.trim(); if(!tx){ ta.focus(); toast('Escribe qué necesitas'); return; }
@@ -1864,7 +1975,7 @@ idbGet('cartera').then(c=>{ if(c){ cart=c; const m=monthsList(), mes=today().sli
     Object.keys(bk).forEach(k=>localStorage.removeItem(k));
     const d=build(), S=(k,v)=>localStorage.setItem(P+k,JSON.stringify(v));
     S('config',{gerente:'Roberto Díaz (demo)',sucursal:'Oblatos Prueba'});
-    S('asesores',d.as); S('pipeline',d.pip); S('solicitudes',[]);
+    S('asesores',d.as); S('pipeline',d.pip); S('solicitudes',[]); S('casos',[{id:'cdemo1',tipo:'ticket',ticket:'102030',abierto:mon(1),cliente:'María Pérez Pérez',monto:40000,area:'mai2',motivo:'Autorizó 2 veces y en MAI 2 aparece en proceso de autorización',notas:[],estado:'abierto',creado:new Date().toISOString(),actualizado:new Date().toISOString()},{id:'cdemo2',tipo:'excep',ticket:'',abierto:mon(2),cliente:'Juan López',monto:25000,area:'gen',motivo:'Dispersión a cuenta de tercero: falta VoBo especial',notas:[],estado:'abierto',creado:new Date().toISOString(),actualizado:new Date().toISOString()}]);
     Object.keys(d.dias).forEach(k=>S('dia:'+k,d.dias[k]));
     S('meta:'+mon(0),d.meta);
     localStorage.setItem(P+'demo','1'); localStorage.setItem(P+'lastModified',new Date().toISOString());
