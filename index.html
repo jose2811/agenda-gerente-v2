@@ -71,6 +71,15 @@ h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute
 .lock.done{background:var(--ink);border-color:var(--ink)}.lock.done .t{color:rgba(255,255,255,.75)}.lock.done b{color:#fff}
 .lock.done .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.4);font-size:12px;padding:7px 10px}
 .board{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:2px 12px;margin-bottom:6px}
+.c7box{border:1.5px solid var(--ink);border-radius:12px;margin:10px 0 10px 0;padding:10px 12px;background:var(--surface)}
+.c7h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:6px}.c7h span{font-weight:800;font-size:14px}.c7h small{color:var(--muted);font-size:11.5px}
+.c7l{display:grid;grid-template-columns:minmax(0,1.5fr) 4.2em 7.6em 3.8em;gap:6px 8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)}
+.c7l.c7cols{border-top:0;padding:0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:right}
+.c7n b{font-size:13px;display:block}.c7n small{font-size:11px;color:var(--muted)}
+.c7l input{font:inherit;font-weight:700;text-align:right;width:100%;min-width:0;border:0;border-bottom:2px solid var(--ink);background:transparent;color:var(--ink);padding:3px 2px;border-radius:0}
+.c7l .pct{justify-self:end;min-width:0;padding:2px 6px}
+.c7f{margin-top:6px;font-size:12px;font-weight:700;color:var(--bad);text-align:right}
+@media(max-width:380px){.c7l{grid-template-columns:minmax(0,1.2fr) 3.4em 6.4em 3.4em;gap:6px}}
 .row{border-bottom:1px dashed var(--line);border-left:4px solid transparent;padding:11px 0 11px 8px;margin-left:-8px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
 .row:last-child{border-bottom:0}
 .row.c0{border-left-color:var(--pe)}.row.c1{border-left-color:var(--m1)}.row.c2{border-left-color:var(--m2)}.row.c3{border-left-color:var(--bad)}.row.c4{border-left-color:var(--m4)}.row.c5{border-left-color:var(--m5)}.row.c6{border-left-color:var(--m6)}
@@ -373,7 +382,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.22.0';
+const VERSION='2.22.1';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -697,12 +706,16 @@ function renderResumen(){
   let h='';
   h+=row({c:'c1',id:'fichas',label:'📋 Fichas del día',nums:inp('fichas','real',day.fichas.real)+'<span class="sl">/</span>'+inp('fichas','total',day.fichas.total),pct:pctOf(day.fichas.real,day.fichas.total),cls:gapCls(day.fichas.real,day.fichas.total)});
   h+=row({c:'c2',id:'mora17',label:'⏳ Mora 1–7 días',nums:inp('mora17','real',day.mora17.real)+'<span class="sl">/</span>'+inp('mora17','total',day.mora17.total),pct:pctOf(day.mora17.real,day.mora17.total),cls:gapCls(day.mora17.real,day.mora17.total)});
-  const c7=day.c7, c7in=(a,b)=>'<div class="ncol"><span class="nl">Cuentas</span><div class="nin">'+inp('c7',a,c7[a])+'</div></div><span class="sl">·</span><div class="ncol"><span class="nl">Monto</span><div class="nin">'+inp('c7',b,c7[b],false,true)+'</div></div>';
+  const c7=day.c7, c7pct=pctOf(c7.rn,c7.cn), c7cls=gapCls(c7.rn,c7.cn);
   const fN=c7.cn>0?Math.max(0,c7.cn-(c7.rn||0)):0, fM=c7.cm>0?Math.max(0,c7.cm-(c7.rm||0)):0;
-  const hint7=(fN||fM)?'Faltan '+fN+' cuenta'+(fN===1?'':'s')+(c7.cm>0?' · '+money(fM):'')+' para tu compromiso':'';
-  h+=row({c:'c3',stack:true,id:'c7t',label:'⏰ Cuentas en 7 días',sub:'las que mañana brincan a 8–60',nums:c7in('tn','tm'),pct:false});
-  h+=row({c:'c2',stack:true,id:'c7c',label:'🎯 Compromiso del día',sub:'cuentas y monto a cobrar hoy',nums:c7in('cn','cm'),pct:false});
-  h+=row({c:'c1',stack:true,id:'c7r',label:'✅ Real del día',sub:'se actualiza en cada corte',nums:c7in('rn','rm'),pct:pctOf(c7.rn,c7.cn),cls:gapCls(c7.rn,c7.cn),hint:hint7,hintBad:true});
+  const c7line=(ic,lab,sub,a,b,extra)=>'<div class="c7l"><div class="c7n"><b>'+ic+' '+lab+'</b><small>'+sub+'</small></div>'+inp('c7',a,c7[a])+inp('c7',b,c7[b],false,true)+(extra||'<span></span>')+'</div>';
+  h+='<div class="c7box"><div class="c7h"><span>⏰ Cuentas en 7 días</span><small>las que mañana brincan a 8–60</small></div>'
+    +'<div class="c7l c7cols"><span></span><span>Cuentas</span><span>Monto</span><span></span></div>'
+    +c7line('📍','En 7 días','mañana','tn','tm')
+    +c7line('🎯','Compromiso','fijo todo el día','cn','cm')
+    +c7line('✅','Real','cada corte','rn','rm','<span class="pct '+c7cls+'">'+(c7pct==null?'—':c7pct+'%')+'</span>')
+    +((fN||fM)?'<div class="c7f">Faltan '+fN+' cuenta'+(fN===1?'':'s')+(c7.cm>0?' · '+money(fM):'')+' para tu compromiso</div>':'')
+    +'</div>';
   h+=row({c:'c4',id:'des',label:'💰 Desembolso',auto:true,sub:'toca para ver nombres',nums:money(real)+'<span class="sl">/</span>'+money(comp),pct:pctOf(real,comp),cls:gapCls(real,comp),
     names:'<div class="sub">Desembolsados hoy:</div>'+nameList(desReal(D),()=>'✓ ','Ninguno todavía.')+'<div class="sub" style="margin-top:6px">Pendiente del compromiso:</div>'+nameList(sets.des.filter(p=>!(p.h.de&&p.h.de.d===D)&&!p.h.re),()=>'· ','Nada pendiente.')+(sets.des.some(p=>p.h.re)?'<div class="sub" style="margin-top:6px">Rechazados (ya no cuentan como pendiente):</div>'+nameList(sets.des.filter(p=>p.h.re),()=>'✗ ')+sets.des.filter(p=>p.h.re&&p.motivo).map(p=>'<div class="why">'+tb(p.tipo)+esc(p.name)+': '+esc(p.motivo)+'</div>').join(''):''),hint:hintDes});
   h+=row({c:'c5',id:'apr',label:'🔎 Approvals',sub:hc+' asesores × '+COVER_X,nums:inp('aprob','real',day.aprob)+'<span class="sl">/</span>'+cover,pct:pctOf(day.aprob,cover),cls:gapCls(day.aprob,cover)});
