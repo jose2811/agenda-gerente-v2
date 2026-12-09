@@ -339,7 +339,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
         <li><b>Durante el día:</b> en <i>Seguimiento a Desembolsos</i> mueve cada cuenta de etapa con un toque. Solo avanza lo que de verdad ya pasó.</li>
         <li><b>Cuenta que ya no sube hoy:</b> en su tarjeta (Por enviar) toca <b>⏸ No sube hoy</b> y da el motivo. Sale de lo que subirás hoy y baja tu compromiso de mesa; mañana vuelve a contar sola.</li>
         <li><b>Cuenta nueva al mediodía:</b> si consultas un cliente y sale approval verde, agrégalo, súbelo a mesa o desembolsa normal. Suma al real y <u>no hay que editar el compromiso</u>; la meta es cumplir o superar lo que fijaste en la mañana.</li>
-        <li><b>Riesgo de brinco:</b> captura una sola vez, en pesos, lo que está en 7 días de mora: lo que brincaría a 8–60 si no se cobra. Se queda fijo todo el día; lo que pase se ve en Mora 8–60.</li>
+        <li><b>Cuentas en 7 días:</b> en la junta captura cuántas cuentas tienes en exactamente 7 días de mora y su monto (las que mañana brincan a 8–60). Luego el <b>compromiso del día</b>: cuántas de esas vas a cobrar hoy y por cuánto. Se escribe una vez en la mañana. En cada corte (1 pm y 4 pm) solo actualiza el <b>real del día</b>; abajo te dice cuánto te falta.</li>
         <li><b>Mora 8–60:</b> el botón <b>±</b> cambia el signo. <span style="color:#2f7df6;font-weight:700">Azul (−)</span> = la mora baja; <span style="color:#e5484d;font-weight:700">rojo (+)</span> = la mora sube. Se puede capturar o corregir directo, sin motivo.</li>
         <li><b>Cortes:</b> manda a GP con <b>📲 Enviar datos a GP</b> al inicio, 12 pm, 3 pm y al cierre. Con internet llega solo; si no hay señal, te abre el menú para compartirlo por WhatsApp a mano.</li>
       </ul>
@@ -363,7 +363,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
     </div>
   </details>
 
-  <div class="footer">— created by <b>Joe Fdz &amp; Claude !!</b> · v2.19.0 —</div>
+  <div class="footer">— created by <b>Joe Fdz &amp; Claude !!</b> · v2.22.0 —</div>
 </div>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -373,7 +373,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.21.2';
+const VERSION='2.22.0';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -461,11 +461,13 @@ function savePipeline(){ jset('pipeline',pipeline); }
 function saveAsesores(){ jset('asesores',asesores); }
 function saveSol(){ jset('solicitudes',solicitudes); }
 
-const blankDay=()=>({fichas:{real:null,total:null},mora17:{real:null,total:null},riesgo:{monto:null},mora860:{real:null,comp:null},aprob:null,lock:null});
+const blankDay=()=>({fichas:{real:null,total:null},mora17:{real:null,total:null},c7:{tn:null,tm:null,cn:null,cm:null,rn:null,rm:null},mora860:{real:null,comp:null},aprob:null,lock:null});
 function getDay(D){
   const d=jget('dia:'+D,null); const b=blankDay();
   if(!d) return b;
-  return {fichas:{...b.fichas,...(d.fichas||{})},mora17:{...b.mora17,...(d.mora17||{})},riesgo:{...b.riesgo,...(d.riesgo||{})},mora860:{...b.mora860,...(d.mora860||{})},aprob:d.aprob==null?null:d.aprob,lock:d.lock||null};
+  const c7={...b.c7,...(d.c7||{})};
+  if(!d.c7&&d.riesgo&&d.riesgo.monto!=null) c7.tm=d.riesgo.monto; // días viejos: el «riesgo de brinco» pasa a ser el monto de cuentas en 7 días
+  return {fichas:{...b.fichas,...(d.fichas||{})},mora17:{...b.mora17,...(d.mora17||{})},c7,mora860:{...b.mora860,...(d.mora860||{})},aprob:d.aprob==null?null:d.aprob,lock:d.lock||null};
 }
 function saveDay(D,d){ jset('dia:'+D,d); }
 const logKey=D=>'complog:'+D;
@@ -695,7 +697,12 @@ function renderResumen(){
   let h='';
   h+=row({c:'c1',id:'fichas',label:'📋 Fichas del día',nums:inp('fichas','real',day.fichas.real)+'<span class="sl">/</span>'+inp('fichas','total',day.fichas.total),pct:pctOf(day.fichas.real,day.fichas.total),cls:gapCls(day.fichas.real,day.fichas.total)});
   h+=row({c:'c2',id:'mora17',label:'⏳ Mora 1–7 días',nums:inp('mora17','real',day.mora17.real)+'<span class="sl">/</span>'+inp('mora17','total',day.mora17.total),pct:pctOf(day.mora17.real,day.mora17.total),cls:gapCls(day.mora17.real,day.mora17.total)});
-  h+=row({c:'c3',id:'riesgo',label:'⚠️ Riesgo de brinco',sub:'cuentas en 7 días · en pesos',nums:inp('riesgo','monto',day.riesgo.monto,false,true),pct:false});
+  const c7=day.c7, c7in=(a,b)=>'<div class="ncol"><span class="nl">Cuentas</span><div class="nin">'+inp('c7',a,c7[a])+'</div></div><span class="sl">·</span><div class="ncol"><span class="nl">Monto</span><div class="nin">'+inp('c7',b,c7[b],false,true)+'</div></div>';
+  const fN=c7.cn>0?Math.max(0,c7.cn-(c7.rn||0)):0, fM=c7.cm>0?Math.max(0,c7.cm-(c7.rm||0)):0;
+  const hint7=(fN||fM)?'Faltan '+fN+' cuenta'+(fN===1?'':'s')+(c7.cm>0?' · '+money(fM):'')+' para tu compromiso':'';
+  h+=row({c:'c3',stack:true,id:'c7t',label:'⏰ Cuentas en 7 días',sub:'las que mañana brincan a 8–60',nums:c7in('tn','tm'),pct:false});
+  h+=row({c:'c2',stack:true,id:'c7c',label:'🎯 Compromiso del día',sub:'cuentas y monto a cobrar hoy',nums:c7in('cn','cm'),pct:false});
+  h+=row({c:'c1',stack:true,id:'c7r',label:'✅ Real del día',sub:'se actualiza en cada corte',nums:c7in('rn','rm'),pct:pctOf(c7.rn,c7.cn),cls:gapCls(c7.rn,c7.cn),hint:hint7,hintBad:true});
   h+=row({c:'c4',id:'des',label:'💰 Desembolso',auto:true,sub:'toca para ver nombres',nums:money(real)+'<span class="sl">/</span>'+money(comp),pct:pctOf(real,comp),cls:gapCls(real,comp),
     names:'<div class="sub">Desembolsados hoy:</div>'+nameList(desReal(D),()=>'✓ ','Ninguno todavía.')+'<div class="sub" style="margin-top:6px">Pendiente del compromiso:</div>'+nameList(sets.des.filter(p=>!(p.h.de&&p.h.de.d===D)&&!p.h.re),()=>'· ','Nada pendiente.')+(sets.des.some(p=>p.h.re)?'<div class="sub" style="margin-top:6px">Rechazados (ya no cuentan como pendiente):</div>'+nameList(sets.des.filter(p=>p.h.re),()=>'✗ ')+sets.des.filter(p=>p.h.re&&p.motivo).map(p=>'<div class="why">'+tb(p.tipo)+esc(p.name)+': '+esc(p.motivo)+'</div>').join(''):''),hint:hintDes});
   h+=row({c:'c5',id:'apr',label:'🔎 Approvals',sub:hc+' asesores × '+COVER_X,nums:inp('aprob','real',day.aprob)+'<span class="sl">/</span>'+cover,pct:pctOf(day.aprob,cover),cls:gapCls(day.aprob,cover)});
@@ -1060,7 +1067,10 @@ function buildWa(){
   let o='*'+(cfg.gerente||'Gerente')+'* · '+(cfg.sucursal||'Sucursal')+' — '+fdow(D)+'\n\n_*Mi compromiso y resultado de hoy es:*_\n\n';
   o+='Fichas del día: '+n(day.fichas.real)+'/'+n(day.fichas.total)+'\n';
   o+='Mora 1–7 días: '+n(day.mora17.real)+'/'+n(day.mora17.total)+'\n';
-  o+='Riesgo de brinco: '+money(n(day.riesgo.monto))+'\n';
+  const c7=day.c7;
+  o+='Cuentas en 7 días: '+n(c7.tn)+' x '+money(n(c7.tm))+'\n';
+  o+='Compromiso 7 días: '+n(c7.cn)+' x '+money(n(c7.cm))+'\n';
+  o+='Real 7 días: '+n(c7.rn)+' x '+money(n(c7.rm))+'\n';
   o+='Desembolso: '+money(sumD(desReal(D)))+'/'+money(sumD(s.des))+'\n';
   o+='Approvals: '+n(day.aprob)+'/'+(hc*COVER_X)+'\n';
   o+='Mora 8–60 días: '+money(n(day.mora860.real))+'/'+money(n(day.mora860.comp))+'\n\n';
@@ -1082,7 +1092,7 @@ const BUZON_URL='https://script.google.com/macros/s/AKfycbz5kIbt7QscQCWVeXi326PO
 const BUZON_TOKEN='1408';
 function derivedDay(D){
   const day=getDay(D), s=getSets(D), hc=hcSemana(mondayOf(D)), mr=mesaReal(D), dr=desReal(D);
-  return {fecha:D,fichas:day.fichas,mora17:day.mora17,riesgo:day.riesgo,mora860:day.mora860,
+  return {fecha:D,fichas:day.fichas,mora17:day.mora17,c7:day.c7,riesgo:{monto:day.c7.tm},mora860:day.mora860,
     approvals:{real:day.aprob,total:hc*COVER_X,asesores:hc},
     desembolso:{real:sumD(dr),realN:dr.length,comp:sumD(s.des),compN:s.des.length},
     aMesa:{real:sum(mr),realN:mr.length,proy:sum(s.mesa),proyN:s.mesa.length,difN:pipeline.filter(p=>isDif(p,D)).length,difMonto:sum(pipeline.filter(p=>isDif(p,D)))},
@@ -1831,8 +1841,8 @@ idbGet('cartera').then(c=>{ if(c){ cart=c; const m=monthsList(), mes=today().sli
     ];
     const lk=(at)=>({at,mesa:['pd2','pd3','pd4','pd9','pd10'],des:['pd2','pd4','pd5','pd10']});
     const dias={};
-    dias[T]={fichas:{real:4,total:6},mora17:{real:2,total:5},riesgo:{monto:38000},mora860:{real:3,comp:6},aprob:5,lock:lk('08:52')};
-    dias[Y]={fichas:{real:5,total:6},mora17:{real:4,total:5},riesgo:{monto:31000},mora860:{real:5,comp:6},aprob:7,lock:{at:'08:48',mesa:['pd3','pd6','pd7'],des:['pd6']}};
+    dias[T]={fichas:{real:4,total:6},mora17:{real:2,total:5},c7:{tn:5,tm:38000,cn:3,cm:22000,rn:1,rm:8000},mora860:{real:3,comp:6},aprob:5,lock:lk('08:52')};
+    dias[Y]={fichas:{real:5,total:6},mora17:{real:4,total:5},c7:{tn:4,tm:31000,cn:3,cm:20000,rn:3,rm:21000},mora860:{real:5,comp:6},aprob:7,lock:{at:'08:48',mesa:['pd3','pd6','pd7'],des:['pd6']}};
     return {T,as,pip,dias,meta:{meta:700000}};
   }
   function load(){
