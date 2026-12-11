@@ -75,6 +75,7 @@ h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute
 .c7h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:6px}.c7h span{font-weight:800;font-size:14px}.c7h small{color:var(--muted);font-size:11.5px}
 .c7l{display:grid;grid-template-columns:minmax(0,1.5fr) 4.2em 7.6em 3.8em;gap:6px 8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)}
 .c7l.c7cols{border-top:0;padding:0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:right}
+.c7l input::placeholder{color:#9aa5b1;font-weight:500;font-size:12px;opacity:1}
 .c7n b{font-size:13px;display:block}.c7n small{font-size:11px;color:var(--muted)}
 .c7l input{font:inherit;font-weight:700;text-align:right;width:100%;min-width:0;border:0;border-bottom:2px solid var(--ink);background:transparent;color:var(--ink);padding:3px 2px;border-radius:0}
 .c7l .pct{justify-self:end;min-width:0;padding:2px 6px}
@@ -426,7 +427,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
     </div>
   </details>
 
-  <div class="footer">— created by <b>Joe Fdz &amp; Claude !!</b> · v2.24.0 —</div>
+  <div class="footer">— created by <b>Joe Fdz &amp; Claude !!</b> · v2.24.1 —</div>
 </div>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -436,7 +437,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.24.0';
+const VERSION='2.24.1';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -728,7 +729,7 @@ function nameList(l,pre,empty){
   if(!l.length) return '<div class="sub">'+(empty||'Nadie por ahora.')+'</div>';
   return l.map(p=>'<div class="n"><span>'+(pre?pre(p):'')+tb(p.tipo)+esc(p.name)+' <span class="sub">· '+esc(asesorName(p.asesor))+'</span></span><span class="m">'+money(amt(p))+'</span></div>').join('');
 }
-const inp=(k,f,v,dis,isMoney)=>{ const m=k==='m860', cl=(isMoney?'mon':'ct')+(m&&v!=null&&v!==0?(v<0?' neg':' pos'):''); const i='<input class="'+cl+'" data-in="'+k+'.'+f+'" inputmode="'+(m?'tel':'numeric')+'" value="'+(v==null?'':(isMoney?money(v):v))+'" '+(dis?'disabled':'')+' aria-label="'+k+' '+f+'">'; return m?'<button type="button" class="sgn" data-sign="'+f+'" aria-label="cambiar signo">±</button>'+i:i; };
+const inp=(k,f,v,dis,isMoney,ph)=>{ const m=k==='m860', cl=(isMoney?'mon':'ct')+(m&&v!=null&&v!==0?(v<0?' neg':' pos'):''); const i='<input class="'+cl+'" data-in="'+k+'.'+f+'" inputmode="'+(m?'tel':'numeric')+'" value="'+(v==null?'':(isMoney?money(v):v))+'" '+(dis?'disabled':'')+(ph?' placeholder="'+ph+'"':'')+' aria-label="'+k+' '+f+'">'; return m?'<button type="button" class="sgn" data-sign="'+f+'" aria-label="cambiar signo">±</button>'+i:i; };
 const q=l=>l.length+' × '+money(sum(l));
 
 function renderResumen(){
@@ -766,7 +767,8 @@ function renderResumen(){
   h+=row({c:'c2',id:'mora17',label:'⏳ Mora 1–7 días',nums:inp('mora17','real',day.mora17.real)+'<span class="sl">/</span>'+inp('mora17','total',day.mora17.total),pct:pctOf(day.mora17.real,day.mora17.total),cls:gapCls(day.mora17.real,day.mora17.total)});
   const c7=day.c7, c7pct=pctOf(c7.rn,c7.cn), c7cls=gapCls(c7.rn,c7.cn);
   const fN=c7.cn>0?Math.max(0,c7.cn-(c7.rn||0)):0, fM=c7.cm>0?Math.max(0,c7.cm-(c7.rm||0)):0;
-  const c7line=(ic,lab,sub,a,b,extra)=>'<div class="c7l"><div class="c7n"><b>'+ic+' '+lab+'</b><small>'+sub+'</small></div>'+inp('c7',a,c7[a])+inp('c7',b,c7[b],false,true)+(extra||'<span></span>')+'</div>';
+  const C7PH={tn:'Cuántas',tm:'$ total',cn:'Cobrarás',cm:'$ a cobrar',rn:'Cobradas',rm:'$ cobrado'};
+  const c7line=(ic,lab,sub,a,b,extra)=>'<div class="c7l"><div class="c7n"><b>'+ic+' '+lab+'</b><small>'+sub+'</small></div>'+inp('c7',a,c7[a],false,false,C7PH[a])+inp('c7',b,c7[b],false,true,C7PH[b])+(extra||'<span></span>')+'</div>';
   h+='<div class="c7box"><div class="c7h"><span>⏰ Cuentas en 7 días</span><small>las que mañana brincan a 8–60</small></div>'
     +'<div class="c7l c7cols"><span></span><span>Cuentas</span><span>Monto</span><span></span></div>'
     +c7line('📍','En 7 días','mañana','tn','tm')
