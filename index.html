@@ -426,7 +426,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
     </div>
   </details>
 
-  <div class="footer">— created by <b>Joe Fdz &amp; Claude !!</b> · v2.23.0 —</div>
+  <div class="footer">— created by <b>Joe Fdz &amp; Claude !!</b> · v2.24.0 —</div>
 </div>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -436,7 +436,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.23.0';
+const VERSION='2.24.0';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -572,9 +572,11 @@ const sum=l=>l.reduce((s,p)=>s+(p.monto||0),0);
 const amt=p=>(p.h&&(p.h.pf||p.h.de)&&p.montoAut!=null)?p.montoAut:(p.monto||0);
 const sumD=l=>l.reduce((s,p)=>s+amt(p),0);
 const byId=id=>pipeline.find(p=>p.id===id);
+// Lo eliminado sigue contando en el compromiso del día en que se fijó (el compromiso nunca baja).
+const byIdG=id=>byId(id)||(()=>{ const e=jget('eliminados',[]).filter(x=>x.id===id).pop(); return e?{id:e.id,name:e.name,monto:e.monto||0,asesor:e.asesor,tipo:e.tipo,h:{},ghost:true,motivo:e.motivo}:null; })();
 function getSets(D){
   const day=getDay(D);
-  if(day.lock) return {locked:true, mesa:day.lock.mesa.map(byId).filter(Boolean), des:day.lock.des.map(byId).filter(p=>p&&!(p.h.re&&p.h.re.d<=D))};   // un rechazado nunca cuenta como desembolso
+  if(day.lock) return {locked:true, mesa:day.lock.mesa.map(byIdG).filter(Boolean), des:day.lock.des.map(byIdG).filter(Boolean)};   // el compromiso fijado nunca baja: rechazados, eliminados y aplazados siguen contando (como no cumplidos)
   return {locked:false, mesa:mesaProy(D,null), des:desComp(D,null)};
 }
 function stN(p){
@@ -687,9 +689,7 @@ function dropPinFromLock(p,motivo){
   const T=todayStr(), day=getDay(T);
   if(day.lock&&day.lock.des.includes(p.id)){
     const antes=compTotals(T);
-    day.lock.des=day.lock.des.filter(id=>id!==p.id);
-    saveDay(T,day);
-    addLog(T,{tipo:'quitar_pin',motivo,detalle:p.name+' · '+money(p.monto),antes,despues:compTotals(T)});
+    addLog(T,{tipo:'quitar_pin',motivo,detalle:p.name+' · '+money(p.monto)+' (sigue en el compromiso como no cumplido)',antes,despues:compTotals(T)});
   }
 }
 function fijar(D){
@@ -703,11 +703,12 @@ function fijar(D){
 }
 function editarCompromiso(D){
   const day=getDay(D);
-  const campo='<div class="sub" style="margin-bottom:8px">Al guardar, el compromiso se vuelve a tomar con lo que está marcado ahora como "Por enviar" y "Se desembolsa hoy". Queda registrado con tu motivo y GP lo ve.</div>';
+  const campo='<div class="sub" style="margin-bottom:8px">Al guardar, se <b>agrega</b> al compromiso lo que está marcado ahora como "Por enviar" y "Se desembolsa hoy". El compromiso solo puede crecer: lo que ya estaba fijado no sale. Queda registrado con tu motivo y GP lo ve.</div>';
   ask('Editar compromisos del día','Los compromisos ya estaban fijados. Cualquier cambio queda en bitácora.'+campo,'Guardar cambio',true,r=>{
     const antes=compTotals(D);
     const d2=getDay(D);
-    d2.lock={at:d2.lock.at,editedAt:nowHM(),mesa:mesaProy(D,null).map(p=>p.id),des:desComp(D,null).map(p=>p.id)};
+    const uni=(a,b)=>a.concat(b.filter(i=>!a.includes(i)));
+    d2.lock={at:d2.lock.at,editedAt:nowHM(),mesa:uni(d2.lock.mesa||[],mesaProy(D,null).map(p=>p.id)),des:uni(d2.lock.des||[],desComp(D,null).map(p=>p.id))};
     saveDay(D,d2);
     addLog(D,{tipo:'editar',motivo:r,antes,despues:compTotals(D)});
     renderAll(); toast('Compromiso actualizado y registrado');
@@ -787,7 +788,7 @@ function renderResumen(){
   const pe=pipeline.filter(p=>stageOf(p)==='Por enviar'), en=pipeline.filter(p=>stageOf(p)==='En mesa'), pf=pipeline.filter(p=>stageOf(p)==='Por firmar'), reS=rechSemana(D);
   let m='';
   m+=row({c:'c1',stack:true,id:'env',label:'📨 Subió hoy a mesa',sub:'real / proyectado',nums:q(sent)+'<span class="sl">/</span>'+q(proy),pct:pctOf(sent.length,proy.length),cls:gapCls(sent.length,proy.length),
-    names:nameList(proy,p=>p.h.en&&p.h.en.d===D?'✓ ':'✗ ','Nada proyectado.')+(sentOut.length?'<div class="sub">Subieron sin estar proyectados:</div>'+nameList(sentOut,()=>'✓ '):''),hint:hintMesa});
+    names:nameList(proy,p=>p.ghost?'🗑 ':p.h.en&&p.h.en.d===D?'✓ ':'✗ ','Nada proyectado.')+proy.filter(p=>!(p.h.en&&p.h.en.d===D)).map(p=>{ const w=p.ghost?'eliminado: '+p.motivo:p.h.re?'rechazado: '+(p.motivo||''):isDif(p,D)?'no subió: '+((p.difs.find(x=>x.d===D)||{}).motivo||''):''; return w?'<div class="why">'+tb(p.tipo)+esc(p.name)+' — '+esc(w)+'</div>':''; }).join('')+(sentOut.length?'<div class="sub">Subieron sin estar proyectados:</div>'+nameList(sentOut,()=>'✓ '):''),hint:hintMesa});
   m+=row({c:'c0',id:'pe',label:'📤 Por enviar',sub:'esperando subirse',nums:q(pe),cls:'g-none',names:nameList(pe,p=>'<span class="sub">'+stTxt(p)+' · </span>'),hint:ageHint(pe),hintBad:true});
   m+=row({c:'c1',id:'em',label:'🏦 En mesa',sub:'total: hoy y días anteriores',nums:q(en),cls:'g-none',names:nameList(en,p=>'<span class="sub">'+stTxt(p)+' · </span>'),hint:ageHint(en),hintBad:true});
   m+=row({c:'c2',id:'pf',label:'✍️ Por firmar',sub:'aprobados, falta firma',nums:pf.length+' × '+money(sumD(pf)),cls:'g-none',
@@ -927,10 +928,9 @@ function card(p){
 function mark(p,key){
   const T=todayStr(), stamp={d:T,t:nowHM()};
   if(key==='re'){
-    ask('Marcar como Rechazado','<b>'+esc(p.name)+'</b> ('+money(p.monto)+') queda rechazado y <b>sale de tu compromiso del día</b>. Anota el motivo específico. Si es un duplicado o error de captura, también se registra aquí.','Guardar rechazo',true,r=>{
+    ask('Marcar como Rechazado','<b>'+esc(p.name)+'</b> ('+money(p.monto)+') queda rechazado. Si estaba en tu compromiso del día, <b>sigue contando como no cumplido</b>. Anota el motivo específico. Si es un duplicado o error de captura, también se registra aquí.','Guardar rechazo',true,r=>{
       const antes=compTotals(T), day=getDay(T);
       if(day.lock&&(day.lock.des.includes(p.id)||day.lock.mesa.includes(p.id))){
-        day.lock.des=day.lock.des.filter(id=>id!==p.id); day.lock.mesa=day.lock.mesa.filter(id=>id!==p.id); saveDay(T,day);
         p.h.re=stamp; p.motivo=r; plog(p,'Rechazado: '+r);
         addLog(T,{tipo:'rechazar',motivo:r,detalle:p.name+' · '+money(p.monto),antes,despues:compTotals(T)});
       } else { p.h.re=stamp; p.motivo=r; plog(p,'Rechazado: '+r); }
@@ -991,7 +991,7 @@ function togglePin(p){
   const T=todayStr();
   if(p.h.pin){
     const inLock=(lockedToday()||{des:[]}).des.includes(p.id);
-    ask('Quitar de "se desembolsa hoy"','¿Por qué <b>'+esc(p.name)+'</b> ya no se desembolsa hoy?'+(inLock?' <b>Baja tu compromiso del día.</b>':''),'Quitar y guardar motivo',true,r=>{
+    ask('Quitar de "se desembolsa hoy"','¿Por qué <b>'+esc(p.name)+'</b> ya no se desembolsa hoy?'+(inLock?' <b>Sigue contando en tu compromiso del día como no cumplido.</b>':''),'Quitar y guardar motivo',true,r=>{
       dropPinFromLock(p,r); delete p.h.pin; plog(p,'Quitó "se desembolsa hoy": '+r); savePipeline(); renderAll();
     });
   }else{ p.h.pin={d:T,t:nowHM()}; plog(p,'Marcado "se desembolsa hoy"'); savePipeline(); renderAll(); }
@@ -1121,13 +1121,11 @@ addEventListener('scroll',posTestTab,{passive:true}); addEventListener('resize',
 function renderAll(){ renderHeader(); renderResumen(); renderSol(); renderCasos(); renderSeg(); renderEquipo(); }
 
 function eliminarProspecto(p){
-  ask('Eliminar «'+esc(p.name)+'»','Solo para <b>duplicados o errores de captura</b>. Se borra de tu pipeline y deja de contar en todo (compromiso, real, mesa). Queda en la bitácora con tu motivo y GP lo ve. Si el cliente fue rechazado de verdad, no lo borres: márcalo Rechazado.','Eliminar',true,r=>{
+  ask('Eliminar «'+esc(p.name)+'»','Solo para <b>duplicados o errores de captura</b>. Se borra de tu pipeline, pero si ya estaba en un compromiso fijado <b>sigue contando ahí como no cumplido</b>. Queda en la bitácora con tu motivo y GP lo ve. Si el cliente fue rechazado de verdad, no lo borres: márcalo Rechazado.','Eliminar',true,r=>{
     const T=todayStr(), antes=compTotals(T), st=stageOf(p);
     pipeline=pipeline.filter(x=>x.id!==p.id);
-    const lk=getDay(T).lock;
-    if(lk){ const d2=getDay(T); d2.lock={...lk,mesa:(lk.mesa||[]).filter(i=>i!==p.id),des:(lk.des||[]).filter(i=>i!==p.id)}; saveDay(T,d2); }
     savePipeline();
-    const el=jget('eliminados',[]); el.push({id:p.id,name:p.name,monto:p.monto,asesor:p.asesor,etapa:st,motivo:r,ts:new Date().toISOString()}); jset('eliminados',el.slice(-100));
+    const el=jget('eliminados',[]); el.push({id:p.id,name:p.name,monto:p.monto,asesor:p.asesor,tipo:p.tipo,etapa:st,motivo:r,ts:new Date().toISOString()}); jset('eliminados',el.slice(-400));
     addLog(T,{tipo:'eliminar',motivo:'Eliminado ('+p.name+', '+money(p.monto)+'): '+r,antes,despues:compTotals(T)});
     renderAll(); toast('Eliminado y registrado');
   },{quick:['Duplicado','Error de captura'],ph:'Motivo (ej. duplicado de ...)'});
@@ -1147,10 +1145,9 @@ function togglePosponer(p){
     });
     return;
   }
-  ask('No sube hoy a mesa','<b>'+esc(p.name)+'</b> ('+money(p.monto)+') sale de lo que subirás hoy. Sigue en «Por enviar» y mañana vuelve a contar.'+(lockedToday()&&lockedToday().mesa.includes(p.id)?' <b>Baja tu compromiso de mesa del día.</b>':''),'Sacar de hoy',true,r=>{
+  ask('No sube hoy a mesa','<b>'+esc(p.name)+'</b> ('+money(p.monto)+') sale de lo que subirás hoy. Sigue en «Por enviar» y mañana vuelve a contar.'+(lockedToday()&&lockedToday().mesa.includes(p.id)?' <b>Sigue contando en tu compromiso de mesa del día como no cumplido.</b>':''),'Sacar de hoy',true,r=>{
     const antes=compTotals(T);
     (p.difs=p.difs||[]).push({d:T,t:nowHM(),motivo:r});
-    const day=getDay(T); if(day.lock&&day.lock.mesa.includes(p.id)){ day.lock.mesa=day.lock.mesa.filter(id=>id!==p.id); saveDay(T,day); }
     plog(p,'No sube hoy a mesa: '+r); savePipeline();
     addLog(T,{tipo:'aplazar',motivo:r,detalle:p.name+' · '+money(p.monto),antes,despues:compTotals(T)});
     renderAll(); toast('Sacado de lo que sube hoy');
