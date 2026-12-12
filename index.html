@@ -451,7 +451,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.28.2';
+const VERSION='2.28.3';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -1017,13 +1017,13 @@ function renderResumen(){
   let m='';
   m+=row({c:'c1',stack:true,id:'env',label:'📨 Subió hoy a mesa',sub:'real / proyectado',nums:q(sent)+'<span class="sl">/</span>'+q(proy),pct:pctOf(sent.length,proy.length),cls:gapCls(sent.length,proy.length),
     names:nameList(proy,p=>p.ghost?'🗑 ':p.h.en&&p.h.en.d===D?'✓ ':'✗ ','Nada proyectado.')+proy.filter(p=>!(p.h.en&&p.h.en.d===D)).map(p=>{ const w=p.ghost?'eliminado: '+p.motivo:p.h.re?'rechazado: '+(p.motivo||''):isDif(p,D)?'no subió: '+((p.difs.find(x=>x.d===D)||{}).motivo||''):''; return w?'<div class="why">'+tb(p.tipo)+esc(p.name)+' — '+esc(w)+'</div>':''; }).join('')+(sentOut.length?'<div class="sub">Subieron sin estar proyectados:</div>'+nameList(sentOut,()=>'✓ '):''),hint:hintMesa});
-  m+=row({c:'c0',id:'pe',label:'📤 Por enviar',sub:'esperando subirse',nums:q(pe),cls:'g-none',names:pe.map(p=>nameList([p],p2=>'<span class="sub">'+stTxt(p2)+' · </span>')+comLine(p)).join('')||nameList(pe),hint:ageHint(pe),hintBad:true});
-  m+=row({c:'c1',id:'em',label:'🏦 En mesa',sub:'total: hoy y días anteriores',nums:q(en),cls:'g-none',names:nameList(en,p=>'<span class="sub">'+stTxt(p)+' · </span>'),hint:ageHint(en),hintBad:true});
-  m+=row({c:'c2',id:'pf',label:'✍️ Por firmar',sub:'aprobados, falta firma',nums:pf.length+' × '+money(sumD(pf)),cls:'g-none',
-    names:pf.map(p=>nameList([p],p2=>'<span class="sub">'+stTxt(p2)+' · </span>')+comLine(p)).join('')||nameList(pf),hint:ageHint(pf),hintBad:true});
   const pdes=sets.des.filter(p=>!p.h.de&&!p.h.re);
   m+=row({c:'c4',id:'pd',label:'💰 Por desembolsar',sub:'marcadas "se desembolsa hoy"',nums:pdes.length+' × '+money(sumD(pdes)),cls:'g-none',
     names:nameList(pdes,p=>'<span class="sub">'+stageOf(p)+' · </span>')});
+  m+=row({c:'c2',id:'pf',label:'✍️ Por firmar',sub:'aprobados, falta firma',nums:pf.length+' × '+money(sumD(pf)),cls:'g-none',
+    names:pf.map(p=>nameList([p],p2=>'<span class="sub">'+stTxt(p2)+' · </span>')+comLine(p)).join('')||nameList(pf),hint:ageHint(pf),hintBad:true});
+  m+=row({c:'c0',id:'pe',label:'📤 Por enviar',sub:'esperando subirse',nums:q(pe),cls:'g-none',names:pe.map(p=>nameList([p],p2=>'<span class="sub">'+stTxt(p2)+' · </span>')+comLine(p)).join('')||nameList(pe),hint:ageHint(pe),hintBad:true});
+  m+=row({c:'c1',id:'em',label:'🏦 En mesa',sub:'total: hoy y días anteriores',nums:q(en),cls:'g-none',names:nameList(en,p=>'<span class="sub">'+stTxt(p)+' · </span>'),hint:ageHint(en),hintBad:true});
   m+=row({c:'c3',id:'re',label:'⛔ Rechazados de la semana',sub:'acumulado lunes a '+DOW[new Date(D+'T00:00:00').getDay()],nums:q(reS),cls:'g-none',
     names:nameList(reS,()=>'')+reS.filter(p=>p.motivo).map(p=>'<div class="why">'+tb(p.tipo)+esc(p.name)+': '+esc(p.motivo)+'</div>').join('')});
   $('#mesaBoard').innerHTML=m;
