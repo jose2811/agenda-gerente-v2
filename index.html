@@ -43,7 +43,7 @@ h1,h2,h3{margin:0}
 .linkbtn{background:none;border:0;font:inherit;font-size:11.5px;font-weight:600;color:var(--m4);cursor:pointer;padding:0 2px}
 .cfg-edit{display:flex;gap:6px;flex:1;flex-wrap:wrap}
 .cfg-edit select,.cfg-edit input{flex:1;min-width:110px;border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit;font-size:13px;color:var(--ink);background:#fff}
-.comfalta{font-size:12px;font-weight:700;color:var(--muted);margin:2px 0}.comfalta.late{color:var(--bad)}.comchip{border:0;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;background:var(--soft);color:var(--muted)}.comchip.late{background:var(--bad-soft);color:var(--bad)}.mesacom{font-size:11px;font-weight:700;margin-left:6px;color:var(--muted)}.mesacom.late{color:var(--bad)}.autohd{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 2px 6px}.quick2{display:flex;gap:6px;margin:0 0 8px}.quick2 button{flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.evd summary{cursor:pointer;font-weight:700;list-style:none}.evd summary::-webkit-details-marker{display:none}.evd[open] summary{margin-bottom:6px}.lastsend{font-size:12.5px;color:var(--muted);margin:8px 2px 0;text-align:center}
+.comfalta{font-size:12px;font-weight:700;color:var(--muted);margin:2px 0}.comfalta.late{color:var(--bad)}.comchip{border:0;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;background:var(--soft);color:var(--muted)}.comchip.late{background:var(--bad-soft);color:var(--bad)}.mesacom{font-size:11px;font-weight:700;margin-left:6px;color:var(--muted)}.mesacom.late{color:var(--bad)}.row input::placeholder{font-family:var(--font);font-size:11px;font-weight:500;color:#9aa5b1;opacity:1}.autohd{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 2px 6px}.quick2{display:flex;gap:6px;margin:0 0 8px}.quick2 button{flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.evd summary{cursor:pointer;font-weight:700;list-style:none}.evd summary::-webkit-details-marker{display:none}.evd[open] summary{margin-bottom:6px}.lastsend{font-size:12.5px;color:var(--muted);margin:8px 2px 0;text-align:center}
 .lastsend.top{text-align:left;font-size:11.5px;margin:0 2px 10px}
 #testFrame{position:fixed;inset:0;border:3px solid #7c3aed;border-radius:0;pointer-events:none;z-index:9998}
 #testTab{position:fixed;right:0;top:120px;z-index:9999;background:#7c3aed;color:#fff;font-size:11px;font-weight:800;letter-spacing:.08em;padding:6px 9px;border-radius:8px 0 0 8px;pointer-events:none;transition:top .15s ease-out;box-shadow:0 2px 6px rgba(0,0,0,.25)}
@@ -75,7 +75,7 @@ h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute
 .c7h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:6px}.c7h span{font-weight:800;font-size:14px}.c7h small{color:var(--muted);font-size:11.5px}
 .c7l{display:grid;grid-template-columns:minmax(0,1fr) 3.4em 6.8em 3.6em;gap:8px 8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)}
 .c7l.c7cols{border-top:0;padding:0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:right}
-.c7l input::placeholder{color:#9aa5b1;font-weight:500;font-size:12px;opacity:1}
+.c7l input::placeholder{color:#9aa5b1;font-weight:500;font-size:11px;opacity:1}
 .c7n b{font-size:13px;display:block}.c7n small{font-size:11px;color:var(--muted)}
 .c7l input{font:inherit;font-weight:700;text-align:right;width:100%;min-width:0;border:0;border-bottom:1.5px solid #9AA39A;background:transparent;color:var(--ink);padding:3px 2px;border-radius:0}
 .c7l .pct{justify-self:end;min-width:0;padding:2px 6px}
@@ -416,8 +416,8 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
         <li><b>Durante el día:</b> en <i>Seguimiento a Desembolsos</i> mueve cada cuenta de etapa con un toque. Solo avanza lo que de verdad ya pasó.</li>
         <li><b>Cuenta que ya no sube hoy:</b> en su tarjeta (Por enviar) toca <b>⏸ No sube hoy</b> y da el motivo. Sale de lo que subirás hoy y baja tu compromiso de mesa; mañana vuelve a contar sola.</li>
         <li><b>Cuenta nueva al mediodía:</b> si consultas un cliente y sale approval verde, agrégalo, súbelo a mesa o desembolsa normal. Suma al real y <u>no hay que editar el compromiso</u>; la meta es cumplir o superar lo que fijaste en la mañana.</li>
-        <li><b>Cuentas en 7 días:</b> en la junta captura cuántas cuentas tienes en exactamente 7 días de mora y su monto (las que mañana brincan a 8–60). Luego el <b>compromiso del día</b>: cuántas de esas vas a cobrar hoy y por cuánto. Se escribe una vez en la mañana. En cada corte (1 pm y 4 pm) solo actualiza el <b>real del día</b>; abajo te dice cuánto te falta.</li>
-        <li><b>Mora 8–60:</b> el botón <b>±</b> cambia el signo. <span style="color:#2f7df6;font-weight:700">Azul (−)</span> = la mora baja; <span style="color:#e5484d;font-weight:700">rojo (+)</span> = la mora sube. Se puede capturar o corregir directo, sin motivo.</li>
+        <li><b>Cuentas en 7 días:</b> en la junta captura cuántas cuentas tienes en exactamente 7 días de mora y su monto (las que mañana brincan a 8–60). En cada corte (1 pm y 4 pm) actualiza el <b>real</b>: cuántas ya cobraste y por cuánto.</li>
+        <li><b>Mora 8–60:</b> escribe el <b>compromiso</b> en la mañana (una sola vez) y el <b>real</b> en cada corte. El botón <b>±</b> cambia el signo: <span style="color:#2f7df6;font-weight:700">azul (−)</span> = la mora baja; <span style="color:#e5484d;font-weight:700">rojo (+)</span> = la mora sube.</li>
         <li><b>Cortes:</b> manda a GP con <b>📲 Enviar datos a GP</b> al inicio, 12 pm, 3 pm y al cierre. Con internet llega solo; si no hay señal, te abre el menú para compartirlo por WhatsApp a mano.</li>
       </ul>
       <h4>Las etapas</h4>
@@ -440,7 +440,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
     </div>
   </details>
 
-  <div class="footer">— created by <b>Joe Fdz &amp; Claude !!</b> · v2.27.1 —</div>
+  <div class="footer">— created by <b>Joe Fdz &amp; Claude !!</b> · v2.27.3 —</div>
 </div>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -450,7 +450,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.27.1';
+const VERSION='2.27.3';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -977,11 +977,11 @@ function renderResumen(){
   let hintDes='';
   if(sets.locked){ const add=desComp(D,null).filter(p=>!day.lock.des.includes(p.id)).length; if(add) hintDes='+'+add+' marcado(s) después de fijar, fuera del compromiso'; }
   let h='';
-  h+=row({c:'c5',id:'apr',label:'🔎 Approvals',sub:hc+' asesores × '+COVER_X,nums:inp('aprob','real',day.aprob)+'<span class="sl">/</span>'+cover,pct:pctOf(day.aprob,cover),cls:gapCls(day.aprob,cover)});
-  h+=row({c:'c1',id:'fichas',label:'📋 Fichas del día',nums:inp('fichas','real',day.fichas.real)+'<span class="sl">/</span>'+inp('fichas','total',day.fichas.total),pct:pctOf(day.fichas.real,day.fichas.total),cls:gapCls(day.fichas.real,day.fichas.total)});
-  h+=row({c:'c2',id:'mora17',label:'⏳ Mora 1–7 días',nums:inp('mora17','real',day.mora17.real)+'<span class="sl">/</span>'+inp('mora17','total',day.mora17.total),pct:pctOf(day.mora17.real,day.mora17.total),cls:gapCls(day.mora17.real,day.mora17.total)});
-  const c7=day.c7, c7pct=pctOf(c7.rn,c7.cn), c7cls=gapCls(c7.rn,c7.cn);
-  const C7PH={tn:'Cuántas',tm:'$ total',cn:'Cobrarás',cm:'$ a cobrar',rn:'Cobradas',rm:'$ cobrado'};
+  h+=row({c:'c5',id:'apr',label:'🔎 Approvals',sub:'hechos / meta · '+hc+' asesores × '+COVER_X,nums:inp('aprob','real',day.aprob,false,false,'Hechos')+'<span class="sl">/</span>'+cover,pct:pctOf(day.aprob,cover),cls:gapCls(day.aprob,cover)});
+  h+=row({c:'c1',id:'fichas',label:'📋 Fichas del día',sub:'hechas / del día',nums:inp('fichas','real',day.fichas.real,false,false,'Hechas')+'<span class="sl">/</span>'+inp('fichas','total',day.fichas.total,false,false,'Del día'),pct:pctOf(day.fichas.real,day.fichas.total),cls:gapCls(day.fichas.real,day.fichas.total)});
+  h+=row({c:'c2',id:'mora17',label:'⏳ Mora 1–7 días',sub:'pagadas / total',nums:inp('mora17','real',day.mora17.real,false,false,'Pagadas')+'<span class="sl">/</span>'+inp('mora17','total',day.mora17.total,false,false,'Total'),pct:pctOf(day.mora17.real,day.mora17.total),cls:gapCls(day.mora17.real,day.mora17.total)});
+  const c7=day.c7, c7pct=pctOf(c7.rm,c7.tm), c7cls=gapCls(c7.rm,c7.tm);   // el cumplimiento va por pesos, no por número de cuentas
+  const C7PH={tn:'Cuántas',tm:'$ total',cn:'Cuántas',cm:'$ a cobrar',rn:'Cuántas',rm:'$ cobrado'};
   const c7line=(ic,lab,sub,a,b,extra)=>'<div class="c7l"><div class="c7n"><b>'+ic+' '+lab+'</b><small>'+sub+'</small></div>'+inp('c7',a,c7[a],false,false,C7PH[a])+inp('c7',b,c7[b],false,true,C7PH[b])+(extra||'<span></span>')+'</div>';
   h+='<div class="c7box"><div class="c7h"><span>⏰ Cuentas en 7 días</span><small>las que mañana brincan a 8–60</small></div>'
     +'<div class="c7l c7cols"><span></span><span>Cuentas</span><span>Monto</span><span></span></div>'
@@ -990,8 +990,8 @@ function renderResumen(){
     +'</div>';
   const m8=day.mora860, m8pct=pctOf(m8.real,m8.comp), m8cls=(m8.comp>0&&m8.real!=null&&m8.real<=0?'g-blue':gapCls(m8.real,m8.comp));
   h+='<div class="c7box"><div class="c7h"><span>📉 Mora 8–60 días</span><small>compromiso y real del día</small></div>'
-    +'<div class="c7l m8"><div class="c7n"><b>🎯 Compromiso</b><small>fijo todo el día</small></div><div class="m8in">'+inp('m860','comp',m8.comp,false,true)+'</div><span></span></div>'
-    +'<div class="c7l m8"><div class="c7n"><b>✅ Real</b><small>cada corte</small></div><div class="m8in">'+inp('m860','real',m8.real,false,true)+'</div><span class="pct '+m8cls+'">'+(m8pct==null?'—':m8pct+'%')+'</span></div></div>';
+    +'<div class="c7l m8"><div class="c7n"><b>🎯 Compromiso</b><small>fijo todo el día</small></div><div class="m8in">'+inp('m860','comp',m8.comp,false,true,'$ compromiso')+'</div><span></span></div>'
+    +'<div class="c7l m8"><div class="c7n"><b>✅ Real</b><small>cada corte</small></div><div class="m8in">'+inp('m860','real',m8.real,false,true,'$ real')+'</div><span class="pct '+m8cls+'">'+(m8pct==null?'—':m8pct+'%')+'</span></div></div>';
   h+='<div class="autohd">⚙️ Se llena solo con tus cuentas</div>';
   h+=row({c:'c4',id:'des',label:'💰 Desembolso',auto:true,sub:'toca para ver nombres',nums:money(real)+'<span class="sl">/</span>'+money(comp),pct:pctOf(real,comp),cls:gapCls(real,comp),
     names:'<div class="sub">Desembolsados hoy:</div>'+nameList(desReal(D),()=>'✓ ','Ninguno todavía.')+'<div class="sub" style="margin-top:6px">Pendiente del compromiso:</div>'+nameList(sets.des.filter(p=>!(p.h.de&&p.h.de.d===D)&&!p.h.re),()=>'· ','Nada pendiente.')+(sets.des.some(p=>p.h.re)?'<div class="sub" style="margin-top:6px">Rechazados (ya no cuentan como pendiente):</div>'+nameList(sets.des.filter(p=>p.h.re),()=>'✗ ')+sets.des.filter(p=>p.h.re&&p.motivo).map(p=>'<div class="why">'+tb(p.tipo)+esc(p.name)+': '+esc(p.motivo)+'</div>').join(''):''),hint:hintDes});
