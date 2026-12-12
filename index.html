@@ -66,10 +66,10 @@ h1,h2,h3{margin:0}
 h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px;font-weight:600}
 .banner{background:var(--warn-soft);border:1px solid #F0DCA0;border-radius:var(--r);padding:10px 14px;margin-bottom:12px;font-size:12.5px;line-height:1.5}
 .banner.info{background:var(--m1-soft);border-color:#C9DBEF;color:var(--m1)}
-.lock{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:12px}
+.lock{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:7px 12px;margin-bottom:10px}
 .lock .t{flex:1;font-size:12.5px;color:var(--muted);line-height:1.4}.lock b{color:var(--ink)}
-.lock.done{background:var(--ink);border-color:var(--ink)}.lock.done .t{color:rgba(255,255,255,.75)}.lock.done b{color:#fff}
-.lock.done .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.4);font-size:12px;padding:7px 10px}
+.lock.done{background:transparent;border-color:transparent;padding:2px 4px;margin-bottom:6px}.lock.done .t{font-size:11.5px}.lock.done b{color:var(--ink)}
+.lock .btn{font-size:12px;padding:6px 10px}.lock.done .linkbtn{font-size:11.5px}
 .board{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:2px 12px;margin-bottom:6px}
 .c7box{border:1px solid var(--line);border-radius:12px;margin:10px 0 10px 0;padding:12px 12px;background:var(--surface)}
 .c7h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:6px}.c7h span{font-weight:800;font-size:14px}.c7h small{color:var(--muted);font-size:11.5px}
@@ -450,7 +450,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.27.3';
+const VERSION='2.28.0';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -735,6 +735,16 @@ function fijar(D){
   day.lock={at:nowHM(),mesa:mesaProy(D,null).map(p=>p.id),des:desComp(D,null).map(p=>p.id)};
   saveDay(D,day); renderAll(); toast('Compromisos fijados');
 }
+// Fijado automático: a las 10:00 (fin de la junta) se fija lo que haya marcado, sin preguntar. Solo hoy, y solo si hay algo que fijar.
+const AUTO_FIJAR_HM='10:00';
+function autoFijar(){
+  const T=todayStr(), day=getDay(T);
+  if(day.lock||nowHM()<AUTO_FIJAR_HM) return false;
+  const mesa=mesaProy(T,null).map(p=>p.id), des=desComp(T,null).map(p=>p.id);
+  if(!mesa.length&&!des.length) return false;
+  day.lock={at:nowHM(),auto:true,mesa,des};
+  saveDay(T,day); return true;
+}
 function editarCompromiso(D){
   const day=getDay(D);
   const campo='<div class="sub" style="margin-bottom:8px">Al guardar, se <b>agrega</b> al compromiso lo que está marcado ahora como "Por enviar" y "Se desembolsa hoy". El compromiso solo puede crecer: lo que ya estaba fijado no sale. Queda registrado con tu motivo y GP lo ve.</div>';
@@ -959,8 +969,8 @@ function renderResumen(){
   const lk=$('#lock'); lk.className='lock'+(day.lock?' done':'');
   const nEd=getLog(D).filter(x=>x.tipo==='editar').length;
   lk.innerHTML=day.lock
-    ?'<div class="t">🔒 Compromisos fijados a las <b>'+esc(day.lock.at)+'</b>'+(nEd?' · editados '+nEd+' vez'+(nEd>1?'es':''):'')+'. Para cambiarlos hay que dar motivo.</div><button class="btn" id="btnEditComp" type="button">Editar con motivo</button>'
-    :'<div class="t">Captura los compromisos de la junta y <b>fíjalos</b>: el avance del día se mide contra ellos.</div><button class="btn pri" id="btnFijar" type="button">🔒 Fijar compromisos</button>';
+    ?'<div class="t">🔒 Fijados '+(day.lock.auto?'solos ':'')+'<b>'+esc(day.lock.at)+'</b>'+(nEd?' · editados '+nEd+'×':'')+'</div><button class="linkbtn" id="btnEditComp" type="button">editar con motivo</button>'
+    :'<div class="t">Compromisos sin fijar · se fijan solos a las <b>'+AUTO_FIJAR_HM+'</b></div><button class="btn pri" id="btnFijar" type="button">🔒 Fijar</button>';
   // meta semanal
   const meta=loadMeta(mon), realAcum=sumD(desSemana(D)), piso=metaPiso(mon);
   if(!meta){
@@ -1347,7 +1357,7 @@ function posTestTab(){
   t.style.top=Math.round(70+p*(innerHeight-70-60-t.offsetHeight))+'px';
 }
 addEventListener('scroll',posTestTab,{passive:true}); addEventListener('resize',posTestTab);
-function renderAll(){ renderHeader(); renderResumen(); renderPlan(); renderSol(); renderCasos(); renderSeg(); renderEquipo(); }
+function renderAll(){ autoFijar(); renderHeader(); renderResumen(); renderPlan(); renderSol(); renderCasos(); renderSeg(); renderEquipo(); }
 
 function eliminarProspecto(p){
   ask('Eliminar «'+esc(p.name)+'»','Solo para <b>duplicados o errores de captura</b>. Se borra de tu pipeline, pero si ya estaba en un compromiso fijado <b>sigue contando ahí como no cumplido</b>. Queda en la bitácora con tu motivo y GP lo ve. Si el cliente fue rechazado de verdad, no lo borres: márcalo Rechazado.','Eliminar',true,r=>{
@@ -1419,7 +1429,7 @@ function derivedDay(D){
     approvals:{real:day.aprob,total:hc*COVER_X,asesores:hc},
     desembolso:{real:sumD(dr),realN:dr.length,comp:sumD(s.des),compN:s.des.length},
     aMesa:{real:sum(mr),realN:mr.length,proy:sum(s.mesa),proyN:s.mesa.length,difN:pipeline.filter(p=>isDif(p,D)).length,difMonto:sum(pipeline.filter(p=>isDif(p,D)))},
-    fijadoA:day.lock?day.lock.at:null,editadoA:day.lock&&day.lock.editedAt?day.lock.editedAt:null};
+    fijadoA:day.lock?day.lock.at:null,fijadoAuto:!!(day.lock&&day.lock.auto),editadoA:day.lock&&day.lock.editedAt?day.lock.editedAt:null};
 }
 function buildExport(full){
   const T=todayStr(), from=addDays(T,-14), mon=mondayOf(fecha), cutoff=addDays(mondayOf(T),-7);
@@ -1689,6 +1699,7 @@ document.addEventListener('change',e=>{
 
 /* ================= arranque ================= */
 let lastToday=todayStr();
+setInterval(()=>{ if(!document.hidden&&autoFijar()) renderAll(); },60000);
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&todayStr()!==lastToday){ if(fecha===lastToday) fecha=todayStr(); lastToday=todayStr(); renderAll(); }
 });
