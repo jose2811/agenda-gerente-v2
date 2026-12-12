@@ -179,7 +179,7 @@ details.add[open] .addbox{border-color:var(--m1);background:#F6FAFE}
 .hito.on{color:#fff;border-color:transparent}
 .hito.on.k-pe{background:var(--pe)}.hito.on.k-en{background:var(--m1)}.hito.on.k-pf{background:var(--m2)}.hito.on.k-de{background:var(--m4)}.hito.on.k-re{background:var(--bad)}
 .hito:disabled{opacity:.35;cursor:not-allowed}
-.pfoot{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pfoot{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.cert{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px;margin:8px 0 4px}.cert div{background:var(--soft);border-radius:10px;padding:6px 8px;font-size:11px;color:var(--muted)}.cert b{display:block;font-size:13px;color:var(--ink)}.cert .red{background:var(--bad-soft);color:var(--bad)}.cert .red b{color:var(--bad)}.plday{margin-top:6px}.plday summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--muted);padding:4px 0}#lastSend{display:none}.pfoot.more{margin-top:6px}.pfoot.more[hidden]{display:none}
 .pin{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:99px;padding:5px 10px;cursor:pointer}
 .pin.on{background:var(--m4-soft);border-color:var(--m4);color:var(--m4)}
 .pin:disabled{opacity:.45;cursor:not-allowed}
@@ -366,7 +366,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
           <button type="button" class="tipo" data-t="leaddigital" aria-pressed="false">Lead digital</button>
         </div>
         <input type="hidden" id="nTipo" value="">
-        <div class="two"><label class="lbl">Sube a mesa el <small>(opcional)</small><input type="date" class="field" id="nPm"></label><label class="lbl">Se desembolsa el <small>(opcional)</small><input type="date" class="field" id="nPd"></label></div>
+        <label class="lbl">Sube a mesa el <small>(si no es hoy)</small><input type="date" class="field" id="nPm"></label>
         <button class="btn pri" id="nAdd" type="button">Agregar como "Por enviar"</button>
       </div>
     </details>
@@ -438,7 +438,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
     </div>
   </details>
 
-  <div class="footer">— created by <b>Joe Fdz &amp; Claude !!</b> · v2.25.1 —</div>
+  <div class="footer">— created by <b>Joe Fdz &amp; Claude !!</b> · v2.25.3 —</div>
 </div>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -448,7 +448,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.25.1';
+const VERSION='2.25.3';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -565,6 +565,7 @@ function mesaProy(D,cut){
     const end=e?e.d:(f?f.d:null);
     if(p.difs&&p.difs.some(x=>x.d===D)) return false;   // aplazado ese día: no cuenta en lo proyectado
     if(p.pl&&p.pl.m&&p.pl.m>D) return false;            // planeado para subir a mesa después: todavía no presiona hoy
+    if(p.pl&&p.pl.w&&p.pl.w>mondayOf(D)) return false;  // pasó a la próxima semana: no presiona hoy
     return !end||end>=D;
   });
 }
@@ -598,7 +599,7 @@ function stN(p){
   const last=xs.pop(); return last?Math.max(0,daysBetween(last.d,todayStr())):null;
 }
 function lvl(p){ const n=stN(p), L=LIM[stageOf(p)]; if(n===null||!L) return 0; return n>=L[1]?2:n>=L[0]?1:0; }
-const stTxt=p=>{ const n=stN(p); if(n===null) return ''; return n===0?'hoy':n+' día'+(n>1?'s':'')+' en la etapa'; };
+const stTxt=p=>{ const n=stN(p); if(n===null) return ''; return n===0?'desde hoy':n+' día'+(n>1?'s':'')+' en la etapa'; };
 function oldest(l){ let b=null; l.forEach(p=>{ const n=stN(p); if(n!==null&&(b===null||n>b.n)) b={n,p}; }); return b; }
 function ageHint(l){ const o=oldest(l); if(!o||o.n<1) return ''; return 'Más antigua: '+esc(o.p.name)+', '+o.n+' día'+(o.n>1?'s':''); }
 
@@ -745,114 +746,151 @@ function nameList(l,pre,empty){
 const inp=(k,f,v,dis,isMoney,ph)=>{ const m=k==='m860', cl=(isMoney?'mon':'ct')+(m&&v!=null&&v!==0?(v<0?' neg':' pos'):''); const i='<input class="'+cl+'" data-in="'+k+'.'+f+'" inputmode="'+(m?'tel':'numeric')+'" value="'+(v==null?'':(isMoney?money(v):v))+'" '+(dis?'disabled':'')+(ph?' placeholder="'+ph+'"':'')+' aria-label="'+k+' '+f+'">'; return m?'<button type="button" class="sgn" data-sign="'+f+'" aria-label="cambiar signo">±</button>'+i:i; };
 const q=l=>l.length+' × '+money(sum(l));
 
-/* ================= Proyección semanal (v2.25) ================= */
-// Cada prospecto puede traer p.pl = {m:'AAAA-MM-DD' (sube a mesa), d:'AAAA-MM-DD' (se desembolsa), rep:[{c,de,a,mot,f}], add:'fecha'}.
-// La semana guarda gerente2:plan:<lunes> = {fixedAt, snap:{pid:{m,d,monto,name}}, cuposSnap:[], cupos:[{id,tipo,n,monto,m,d,c0,add}], log:[{f,x}]}.
+/* ================= Proyección semanal (v2.25.2) ================= */
+// Modelo simple: toda cuenta abierta cuenta para desembolsar esta semana (si está capturada, se espera que desembolse).
+// Lo único que se captura es CUÁNDO SUBE A MESA: p.pl={m:'AAAA-MM-DD', w:'lunes desde el que cuenta' (solo si pasó a otra semana), nx:{f,mot}, rep:[{c:'m',de,a,mot,f}], add:'fecha'}.
+// La semana guarda gerente2:plan:<lunes> = {fixedAt, snap:{pid:{m,monto,name}}, cuposSnap:[], cupos:[{id,tipo,n,monto,m,c0,add}], log:[{f,x}]}.
 // "Fijar proyección" congela la foto original; después todo cambio pide motivo y queda registrado.
 const planKey=mon=>'plan:'+mon;
 function getPlan(mon){ const r=jget(planKey(mon),null); return r?{fixedAt:null,snap:null,cuposSnap:null,cupos:[],log:[],...r}:{fixedAt:null,snap:null,cuposSnap:null,cupos:[],log:[]}; }
 function savePlan(mon,r){ jset(planKey(mon),r); }
 const weekDays=mon=>[0,1,2,3,4,5].map(i=>addDays(mon,i));
+// ¿la cuenta cuenta en la semana que empieza en mon? (capturada antes de que acabe, no pasó a otra semana, no cerró antes del lunes)
+function enSemana(p,mon){
+  const pe=p.h&&p.h.pe&&p.h.pe.d;
+  if(pe&&pe>addDays(mon,6)) return false;
+  if(p.pl&&p.pl.w&&p.pl.w>mon) return false;
+  const f=finOf(p); if(f&&f.d<mon) return false;
+  return true;
+}
+const pasaSemana=p=>!!(p.pl&&p.pl.w&&p.pl.w>mondayOf(todayStr()));
 function cupoRest(c){
-  const k=c.d?'d':'m';
-  const cov=Math.max(0,pipeline.filter(p=>p.tipo===c.tipo&&p.pl&&p.pl[k]===c[k]).length-(c.c0||0));
+  const cov=Math.max(0,pipeline.filter(p=>p.tipo===c.tipo&&p.pl&&p.pl.m===c.m).length-(c.c0||0));
   const n=Math.max(0,c.n-cov);
   return {n,monto:c.n?c.monto*n/c.n:0};
 }
 function planDay(mon,dd){
-  const pl=getPlan(mon);
-  const nm=pipeline.filter(p=>p.pl&&p.pl.m===dd&&!p.h.re), nd=pipeline.filter(p=>p.pl&&p.pl.d===dd&&!p.h.re);
-  let cmN=0,cmM=0,cdN=0,cdM=0;
-  pl.cupos.forEach(c=>{ const r=cupoRest(c); if(c.m===dd){ cmN+=r.n; cmM+=r.monto; } if(c.d===dd){ cdN+=r.n; cdM+=r.monto; } });
-  return {d:dd,mesa:{n:nm.length+cmN,monto:sum(nm)+cmM,cupN:cmN,cupM:cmM},des:{n:nd.length+cdN,monto:sumD(nd)+cdM,cupN:cdN,cupM:cdM},
+  const pl=getPlan(mon), mem=pipeline.filter(p=>enSemana(p,mon)&&!p.h.re);
+  const nm=mem.filter(p=>p.pl&&p.pl.m===dd);
+  let cmN=0,cmM=0;
+  pl.cupos.forEach(c=>{ if(c.m===dd){ const r=cupoRest(c); cmN+=r.n; cmM+=r.monto; } });
+  return {d:dd,mesa:{n:nm.length+cmN,monto:sum(nm)+cmM,cupN:cmN,cupM:cmM},
     realM:{n:mesaReal(dd).length,monto:sum(mesaReal(dd))},realD:{n:desReal(dd).length,monto:sumD(desReal(dd))}};
 }
 function planWeek(mon){
-  const pl=getPlan(mon), days=weekDays(mon).map(dd=>planDay(mon,dd));
-  const tot={mN:0,mM:0,dN:0,dM:0,rmN:0,rmM:0,rdN:0,rdM:0,cupN:0,cupM:0};
-  days.forEach(x=>{ tot.mN+=x.mesa.n; tot.mM+=x.mesa.monto; tot.dN+=x.des.n; tot.dM+=x.des.monto; tot.rmN+=x.realM.n; tot.rmM+=x.realM.monto; tot.rdN+=x.realD.n; tot.rdM+=x.realD.monto; tot.cupN+=x.des.cupN; tot.cupM+=x.des.cupM; });
+  const pl=getPlan(mon), days=weekDays(mon).map(dd=>planDay(mon,dd)), mem=pipeline.filter(p=>enSemana(p,mon)&&!p.h.re);
+  const by=st=>mem.filter(p=>stageOf(p)===st), q2=l=>({n:l.length,monto:sumD(l)});
+  const cert={des:q2(by('Desembolsado')),pf:q2(by('Por firmar')),en:q2(by('En mesa')),pe:q2(by('Por enviar'))};
+  let cupN=0,cupM=0; pl.cupos.forEach(c=>{ const r=cupoRest(c); cupN+=r.n; cupM+=r.monto; });
+  const tot={dN:mem.length+cupN,dM:sumD(mem)+cupM,cupN,cupM,cert,sinF:by('Por enviar').filter(p=>!(p.pl&&p.pl.m)).length,mN:0,mM:0,rmN:0,rmM:0,rdN:0,rdM:0};
+  days.forEach(x=>{ tot.mN+=x.mesa.n; tot.mM+=x.mesa.monto; tot.rmN+=x.realM.n; tot.rmM+=x.realM.monto; tot.rdN+=x.realD.n; tot.rdM+=x.realD.monto; });
   let orig=null;
   if(pl.fixedAt&&pl.snap){
-    const wk=new Set(weekDays(mon)); orig={mN:0,mM:0,dN:0,dM:0};
-    Object.values(pl.snap).forEach(s=>{ if(s.m&&wk.has(s.m)){ orig.mN++; orig.mM+=s.monto||0; } if(s.d&&wk.has(s.d)){ orig.dN++; orig.dM+=s.monto||0; } });
-    (pl.cuposSnap||[]).forEach(c=>{ if(c.m&&wk.has(c.m)){ orig.mN+=c.n; orig.mM+=c.monto; } if(c.d&&wk.has(c.d)){ orig.dN+=c.n; orig.dM+=c.monto; } });
+    const wk=new Set(weekDays(mon)); orig={dN:0,dM:0,mN:0,mM:0};
+    Object.values(pl.snap).forEach(s=>{ orig.dN++; orig.dM+=s.monto||0; if(s.m&&wk.has(s.m)){ orig.mN++; orig.mM+=s.monto||0; } });
+    (pl.cuposSnap||[]).forEach(c=>{ orig.dN+=c.n; orig.dM+=c.monto; if(c.m&&wk.has(c.m)){ orig.mN+=c.n; orig.mM+=c.monto; } });
   }
   return {pl,days,tot,orig};
 }
 function planCounts(mon){
   const wk=new Set(weekDays(mon)); let rep=0,baj=0,add=0;
-  pipeline.forEach(p=>{ if(!p.pl) return; (p.pl.rep||[]).forEach(r=>{ if(r.f&&r.f>=mon&&r.f<=addDays(mon,6)){ if(r.a) rep++; else baj++; } }); if(p.pl.add&&wk.has(p.pl.add)) add++; });
+  pipeline.forEach(p=>{ if(!p.pl) return; (p.pl.rep||[]).forEach(r=>{ if(r.f&&r.f>=mon&&r.f<=addDays(mon,6)&&r.c==='m'){ if(r.a) rep++; } }); if(p.pl.nx&&p.pl.nx.f&&wk.has(p.pl.nx.f)) baj++; if(p.pl.add&&wk.has(p.pl.add)) add++; });
   return {rep,baj,add};
 }
 function renderPlan(){
-  const D=fecha, mon=mondayOf(D), T=todayStr(), W=planWeek(mon), t=W.tot, meta=loadMeta(mon);
-  const hasAny=t.mN||t.dN||t.cupN||pipeline.some(p=>p.pl&&(p.pl.m||p.pl.d));
+  const D=fecha, mon=mondayOf(D), T=todayStr(), W=planWeek(mon), t=W.tot, meta=loadMeta(mon), c=t.cert;
+  const hasAny=t.dN>0||pipeline.some(p=>p.pl&&p.pl.m);
   let h='<h3>🗓 Proyección de la semana <button class="linkbtn" id="plEdit" type="button">planear</button></h3>';
   if(!hasAny){
-    h+='<div class="empty">Todavía no hay fechas planeadas. Toca <b>planear</b> y pon, por prospecto, cuándo sube a mesa y cuándo se desembolsa.</div>';
+    h+='<div class="empty">Todavía no hay cuentas para la semana. Agrégalas en <b>Desembolsos</b> y pon la fecha en que suben a mesa.</div>';
     $('#planCard').innerHTML=h; return;
   }
   const pm=meta?Math.round(t.dM/meta*100):null;
   h+='<div class="bignum"><span class="n">'+money(t.dM)+'</span><span class="of">'+(meta?'proyectado de '+money(meta)+' de meta':'proyectado a desembolsar')+'</span>'+(pm!=null?'<span class="pct '+gapCls(t.dM,meta)+'">'+pm+'%</span>':'')+'</div>';
-  h+='<div class="sub">'+t.dN+' cuenta(s) a desembolsar · '+t.mN+' a mesa ('+money(t.mM)+')'+(t.cupN?' · <b style="color:#B3261E">'+t.cupN+' por conseguir ('+money(t.cupM)+')</b>':'')+'</div>';
-  if(W.orig){ const dif=t.dM-W.orig.dM; h+='<div class="sub">🔒 Original del lunes: '+money(W.orig.dM)+' a desembolso · hoy '+(dif===0?'igual':(dif>0?'+':'')+money(dif))+'</div>'; }
-  h+='<div class="sub">Real a la fecha: '+money(t.rdM)+' desembolsado · '+t.rmN+' subidos a mesa ('+money(t.rmM)+')</div>';
-  let tb='<tr><th></th><th>A mesa<br>plan / real</th><th>Desembolso<br>plan / real</th></tr>';
+  h+='<div class="cert">'+[['💰','Desembolsado',c.des.monto,0],['✍️','Por firmar',c.pf.monto,0],['🏦','En mesa',c.en.monto,0],['📤','Por enviar',c.pe.monto,0]].concat(t.cupN?[['❓','Sin nombre',t.cupM,1]]:[]).map(x=>'<div'+(x[3]?' class="red"':'')+'>'+x[0]+' '+x[1]+'<b>'+money(x[2])+'</b></div>').join('')+'</div><div class="sub">'+t.dN+' cuenta(s) en la semana</div>';
+  if(W.orig){ const dif=t.dM-W.orig.dM; h+='<div class="sub">🔒 Original del lunes: '+money(W.orig.dM)+' · hoy '+(dif===0?'igual':(dif>0?'+':'')+money(dif))+'</div>'; }
+  if(t.sinF) h+='<div class="sub" style="color:#B3261E;font-weight:700">⚠ '+t.sinF+' cuenta(s) por enviar sin fecha de mesa — toca <b>planear</b></div>';
+  let tb='<tr><th></th><th>Sube a mesa<br>plan / real</th><th>Desembolsado<br>real</th></tr>';
   W.days.forEach(x=>{
-    const past=x.d<T, red=(x.mesa.cupN||x.des.cupN)&&x.d<=T;
+    const red=x.mesa.cupN&&x.d<=T;
     tb+='<tr class="'+(x.d===D?'hoy':'')+'"><td>'+DOW[new Date(x.d+'T00:00:00').getDay()]+' '+fd(x.d)+'</td>'
-      +'<td>'+x.mesa.n+'×'+kfmt(x.mesa.monto)+' / '+(x.d<=T?x.realM.n+'×'+kfmt(x.realM.monto):'—')+'</td>'
-      +'<td>'+x.des.n+'×'+kfmt(x.des.monto)+' / '+(x.d<=T?kfmt(x.realD.monto):'—')+(red?' <span style="color:#B3261E" title="cupo sin nombre">●</span>':'')+'</td></tr>';
+      +'<td>'+x.mesa.n+'×'+kfmt(x.mesa.monto)+' / '+(x.d<=T?x.realM.n+'×'+kfmt(x.realM.monto):'—')+(red?' <span style="color:#B3261E" title="cupo sin nombre">●</span>':'')+'</td>'
+      +'<td>'+(x.d<=T?x.realD.n+'×'+kfmt(x.realD.monto):'—')+'</td></tr>';
   });
-  tb+='<tr><td>Semana</td><td>'+t.mN+'×'+kfmt(t.mM)+' / '+t.rmN+'×'+kfmt(t.rmM)+'</td><td>'+t.dN+'×'+kfmt(t.dM)+' / '+kfmt(t.rdM)+'</td></tr>';
-  h+='<div class="wkscroll"><table class="wk">'+tb+'</table></div>';
-  const wkS=new Set(weekDays(mon)), cu=W.pl.cupos.filter(c=>wkS.has(c.d)||wkS.has(c.m)).map(c=>({c,r:cupoRest(c)})).filter(x=>x.r.n>0);
-  if(cu.length) h+='<div class="sub" style="margin-top:6px">Sin nombre todavía: '+cu.map(x=>{ const late=(x.c.d||x.c.m)<=T; return '<span style="'+(late?'color:#B3261E;font-weight:700':'')+'">'+x.r.n+' '+TIPOS[x.c.tipo]+' × '+money(x.r.monto)+' ('+(x.c.d?'desembolso '+fd(x.c.d):'mesa '+fd(x.c.m))+')</span>'; }).join(' · ')+'</div>';
-  const pc=planCounts(mon); if(W.pl.fixedAt&&(pc.rep||pc.baj||pc.add)) h+='<div class="sub">Cambios desde el lunes: '+pc.rep+' reprogramada(s) · '+pc.baj+' bajada(s) · '+pc.add+' agregada(s)</div>';
-  const hoy=pipeline.filter(p=>p.pl&&p.pl.d===T&&!isClosed(p)&&!p.h.pin).length;
+  tb+='<tr><td>Semana</td><td>'+t.mN+'×'+kfmt(t.mM)+' / '+t.rmN+'×'+kfmt(t.rmM)+'</td><td>'+t.rdN+'×'+kfmt(t.rdM)+'</td></tr>';
+  h+='<details class="plday"><summary>Ver por día</summary><div class="wkscroll"><table class="wk">'+tb+'</table></div></details>';
+  const wkS=new Set(weekDays(mon)), cu=W.pl.cupos.filter(x=>wkS.has(x.m)).map(x=>({c:x,r:cupoRest(x)})).filter(x=>x.r.n>0);
+  if(cu.length) h+='<div class="sub" style="margin-top:6px">Sin nombre todavía: '+cu.map(x=>{ const late=x.c.m<=T; return '<span style="'+(late?'color:#B3261E;font-weight:700':'')+'">'+x.r.n+' '+TIPOS[x.c.tipo]+' × '+money(x.r.monto)+' (mesa '+fd(x.c.m)+')</span>'; }).join(' · ')+'</div>';
+  const pc=planCounts(mon); if(W.pl.fixedAt&&(pc.rep||pc.baj||pc.add)) h+='<div class="sub">Cambios desde el lunes: '+pc.rep+' reprogramada(s) · '+pc.baj+' pasó(aron) a otra semana · '+pc.add+' agregada(s)</div>';
   h+='<div class="plbtns">'
     +(W.pl.fixedAt?'':'<button class="btn pri" id="plFix" type="button">🔒 Fijar proyección</button>')
-    +(hoy?'<button class="btn" id="plHoy" type="button">➕ Usar plan de hoy ('+hoy+')</button>':'')
     +'<button class="btn" id="plTxt" type="button">📋 Texto para dirección</button></div>';
   $('#planCard').innerHTML=h;
 }
 function planTexto(mon){
-  const W=planWeek(mon), t=W.tot, meta=loadMeta(mon), pc=planCounts(mon);
+  const W=planWeek(mon), t=W.tot, c=t.cert, meta=loadMeta(mon), pc=planCounts(mon);
   let s='🗓 *Proyección semanal* — '+(cfg.sucursal||'Oficina')+(cfg.gerente?' ('+cfg.gerente+')':'')+'\nSemana del '+fd(mon)+' al '+fd(addDays(mon,5))+'\n\n';
-  s+='*A mesa:* '+t.mN+' × '+money(t.mM)+'\n*Desembolso:* '+t.dN+' × '+money(t.dM)+(meta?' (meta '+money(meta)+')':'')+'\n';
-  if(t.cupN) s+='*Por conseguir (sin nombre):* '+t.cupN+' × '+money(t.cupM)+'\n';
-  s+='\n*Por día*\n';
-  W.days.forEach(x=>{ if(x.mesa.n||x.des.n) s+=DOW[new Date(x.d+'T00:00:00').getDay()]+' '+fd(x.d)+': mesa '+x.mesa.n+'×'+kfmt(x.mesa.monto)+' · desemb. '+x.des.n+'×'+kfmt(x.des.monto)+'\n'; });
-  if(W.orig) s+='\n🔒 Original del lunes: desemb. '+money(W.orig.dM)+' → hoy '+money(t.dM)+'\n';
-  if(W.pl.fixedAt&&(pc.rep||pc.baj||pc.add)) s+='Cambios: '+pc.rep+' reprogramada(s) · '+pc.baj+' bajada(s) · '+pc.add+' agregada(s)\n';
+  s+='*Desembolso proyectado:* '+t.dN+' × '+money(t.dM)+(meta?' (meta '+money(meta)+')':'')+'\n';
+  s+='• Ya desembolsado: '+c.des.n+' × '+money(c.des.monto)+'\n• Por firmar: '+c.pf.n+' × '+money(c.pf.monto)+'\n• En mesa: '+c.en.n+' × '+money(c.en.monto)+'\n• Por enviar: '+c.pe.n+' × '+money(c.pe.monto)+'\n';
+  if(t.cupN) s+='• Por conseguir (sin nombre): '+t.cupN+' × '+money(t.cupM)+'\n';
+  s+='\n*Sube a mesa por día*\n';
+  W.days.forEach(x=>{ if(x.mesa.n) s+=DOW[new Date(x.d+'T00:00:00').getDay()]+' '+fd(x.d)+': '+x.mesa.n+' × '+kfmt(x.mesa.monto)+'\n'; });
+  if(t.sinF) s+='Sin fecha de mesa: '+t.sinF+'\n';
+  if(W.orig) s+='\n🔒 Original del lunes: '+money(W.orig.dM)+' → hoy '+money(t.dM)+'\n';
+  if(W.pl.fixedAt&&(pc.rep||pc.baj||pc.add)) s+='Cambios: '+pc.rep+' reprogramada(s) · '+pc.baj+' a otra semana · '+pc.add+' agregada(s)\n';
   s+='\nReal a la fecha: '+money(t.rdM)+' desembolsado · '+t.rmN+' subidos a mesa';
   return s;
 }
 function planFijar(){
   const mon=mondayOf(fecha), pl=getPlan(mon);
-  const snap={}; pipeline.filter(p=>p.pl&&(p.pl.m||p.pl.d)&&!isClosed(p)).forEach(p=>{ snap[p.id]={m:p.pl.m||null,d:p.pl.d||null,monto:amt(p),name:p.name}; });
-  pl.fixedAt=todayStr()+' '+nowHM(); pl.snap=snap; pl.cuposSnap=pl.cupos.map(c=>({tipo:c.tipo,n:c.n,monto:c.monto,m:c.m,d:c.d}));
+  const snap={}; pipeline.filter(p=>enSemana(p,mon)&&!p.h.re).forEach(p=>{ snap[p.id]={m:(p.pl&&p.pl.m)||null,monto:amt(p),name:p.name}; });
+  pl.fixedAt=todayStr()+' '+nowHM(); pl.snap=snap; pl.cuposSnap=pl.cupos.map(c=>({tipo:c.tipo,n:c.n,monto:c.monto,m:c.m}));
   savePlan(mon,pl); renderAll(); toast('Proyección fijada: esta es la foto original de la semana');
 }
-function planHoy(){
-  const T=todayStr(); let n=0;
-  pipeline.filter(p=>p.pl&&p.pl.d===T&&!isClosed(p)&&!p.h.pin).forEach(p=>{ p.h.pin={d:T,t:nowHM()}; plog(p,'Marcado "se desembolsa hoy" desde la proyección'); n++; });
-  savePipeline(); renderAll(); toast(n+' marcado(s) como "se desembolsa hoy"');
+// Aplazar una cuenta con nueva fecha (por defecto, el siguiente día hábil) y motivo. Si la nueva fecha cae esta semana sigue contando en ella; si cae después, pasa a esa semana.
+function aplazarCuenta(p){
+  const T=todayStr();
+  if(pasaSemana(p)){ if(p.pl){ delete p.pl.w; delete p.pl.nx; if(p.pl.m&&p.pl.m>addDays(mondayOf(T),5)) delete p.pl.m; } plog(p,'Vuelve a contar en esta semana'); savePipeline(); renderAll(); toast('Vuelve a esta semana'); return; }
+  let nd=addDays(T,1); if(new Date(nd+'T00:00:00').getDay()===0) nd=addDays(nd,1);
+  const porEnviar=stageOf(p)==='Por enviar';
+  ask('Aplazar cuenta','<b>'+esc(p.name)+'</b> ('+money(amt(p))+'). Elige la nueva fecha'+(porEnviar?' en que sube a mesa':' estimada de desembolso')+' y anota por qué. Si cae después de esta semana, deja de contar en el pronóstico de esta semana.','Aplazar',true,r=>{
+    const nf=($('#apF')||{}).value;
+    if(!nf||nf<=T){ toast('Elige una fecha posterior a hoy'); return false; }
+    const mon=mondayOf(T), antes=(p.pl&&p.pl.m)||'';
+    p.pl=p.pl||{};
+    if(porEnviar) p.pl.m=nf; else p.fechaEst=nf;
+    (p.pl.rep=p.pl.rep||[]).push({c:'m',de:antes||null,a:nf,mot:r,f:T});
+    if(nf>addDays(mon,5)){ p.pl.w=mondayOf(nf); p.pl.nx={f:T,mot:r,a:nf}; }
+    plog(p,'Aplazada a '+fd(nf)+': '+r); savePipeline(); renderAll(); toast('Aplazada a '+fdow(nf));
+  },{quick:['Falta información o documentos','Falta aval','El cliente pidió esperar','Mesa pidió corrección'],ph:'Motivo (obligatorio)',extra:'<label class="lbl" style="margin-top:8px">Nueva fecha<input type="date" class="field" id="apF" value="'+nd+'" min="'+addDays(T,1)+'"></label>'});
+}
+// Cambia la fecha de "sube a mesa" de una cuenta (si la proyección ya está fijada, pide motivo)
+function setMesaFecha(p,nu){
+  const mon=mondayOf(todayStr()), fixed=!!getPlan(mon).fixedAt, old=(p.pl&&p.pl.m)||'';
+  if(old===(nu||'')) return;
+  const apply=reason=>{
+    p.pl=p.pl||{}; if(fixed&&!old&&!p.pl.add&&!(getPlan(mon).snap&&getPlan(mon).snap[p.id])) p.pl.add=todayStr();
+    if(nu) p.pl.m=nu; else delete p.pl.m;
+    if(fixed&&(old||nu)) (p.pl.rep=p.pl.rep||[]).push({c:'m',de:old||null,a:nu||null,mot:reason,f:todayStr()});
+    plog(p,'Plan sube a mesa: '+(old?fd(old):'—')+' → '+(nu?fd(nu):'sin fecha')+(reason?' ('+reason+')':''));
+    savePipeline(); renderAll(); toast('Fecha de mesa guardada');
+  };
+  if(fixed&&old) ask('Motivo del cambio','Cambias cuándo sube a mesa <b>'+esc(p.name)+'</b> ('+fd(old)+' → '+(nu?fd(nu):'sin fecha')+'). La proyección ya está fijada, así que queda registrado.','Guardar cambio',true,r=>{ apply(r); },{quick:['Falta información o documentos','Falta aval','El cliente pidió otra fecha','Mesa pidió corrección'],ph:'Motivo (obligatorio)'});
+  else apply('');
 }
 function planEditor(){
-  const mon=mondayOf(fecha), pl=getPlan(mon), fixed=!!pl.fixedAt;
-  const open=pipeline.filter(p=>!isClosed(p)).sort((a,b)=>((a.pl&&a.pl.d)||'9').localeCompare((b.pl&&b.pl.d)||'9')||a.name.localeCompare(b.name));
-  const rows=open.map(p=>'<div class="plrow"><div class="plnm">'+tb(p.tipo)+esc(p.name)+' <span class="sub">· '+money(amt(p))+' · '+esc(asesorName(p.asesor))+(p.pl&&p.pl.add?' · agregada '+fd(p.pl.add):'')+'</span></div>'
-    +'<div class="two"><label class="lbl">Sube a mesa<input type="date" class="field" data-pid="'+p.id+'" data-f="m" value="'+((p.pl&&p.pl.m)||'')+'" '+(p.h.en?'disabled title="Ya está en mesa"':'')+'></label>'
-    +'<label class="lbl">Se desembolsa<input type="date" class="field" data-pid="'+p.id+'" data-f="d" value="'+((p.pl&&p.pl.d)||'')+'"></label></div></div>').join('')||'<div class="empty">No hay prospectos abiertos. Agrégalos en la pestaña Desembolsos.</div>';
-  const cuposH=()=>pl.cupos.map((c,i)=>'<div class="plrow"><div class="plnm">'+c.n+' '+TIPOS[c.tipo]+' × '+money(c.monto)+' <span class="sub">· '+(c.m?'mesa '+fd(c.m):'')+(c.m&&c.d?' · ':'')+(c.d?'desembolso '+fd(c.d):'')+(c.add?' · agregado después del lunes':'')+'</span> <button class="linkbtn" data-cdel="'+i+'" type="button">quitar</button></div></div>').join('')||'<div class="sub">Sin cupos.</div>';
+  const mon=mondayOf(fecha), pl=getPlan(mon), fixed=!!pl.fixedAt, ordS={'Por enviar':0,'En mesa':1,'Por firmar':2};
+  const open=pipeline.filter(p=>enSemana(p,mon)&&!isClosed(p)).sort((a,b)=>(ordS[stageOf(a)]-ordS[stageOf(b)])||((a.pl&&a.pl.m)||'9').localeCompare((b.pl&&b.pl.m)||'9')||a.name.localeCompare(b.name));
+  const rows=open.map(p=>{ const st=stageOf(p);
+    return '<div class="plrow"><div class="plnm">'+tb(p.tipo)+esc(p.name)+' <span class="sub">· '+money(amt(p))+' · '+esc(asesorName(p.asesor))+(p.pl&&p.pl.add?' · agregada '+fd(p.pl.add):'')+'</span></div>'
+      +(st==='Por enviar'?'<label class="lbl">Sube a mesa<input type="date" class="field" data-pid="'+p.id+'" data-f="m" value="'+((p.pl&&p.pl.m)||'')+'"></label>':'<div class="sub">Ya está <b>'+st+'</b></div>')+'</div>'; }).join('')||'<div class="empty">No hay cuentas abiertas. Agrégalas en la pestaña Desembolsos.</div>';
+  const cuposH=()=>pl.cupos.map((c,i)=>'<div class="plrow"><div class="plnm">'+c.n+' '+TIPOS[c.tipo]+' × '+money(c.monto)+' <span class="sub">· mesa '+fd(c.m)+(c.add?' · agregado después del lunes':'')+'</span> <button class="linkbtn" data-cdel="'+i+'" type="button">quitar</button></div></div>').join('')||'<div class="sub">Sin cupos.</div>';
   const wk=weekDays(mon);
-  openModal('<h3>🗓 Planear la semana</h3><div class="sub">Semana del '+fd(mon)+' al '+fd(wk[5])+(fixed?'. <b>La proyección está fijada</b>: los cambios piden motivo y quedan registrados contra la original.':'. Aún puedes ajustar libremente; al terminar toca <b>Fijar proyección</b>.')+'</div>'
+  openModal('<h3>🗓 Planear la semana</h3><div class="sub">Semana del '+fd(mon)+' al '+fd(wk[5])+'. Todo lo capturado cuenta para desembolsar esta semana; solo pon <b>cuándo sube a mesa</b> cada cuenta por enviar.'+(fixed?' <b>La proyección está fijada</b>: los cambios piden motivo y quedan registrados.':' Al terminar toca <b>Fijar proyección</b>.')+'</div>'
     +'<div id="plBody" style="max-height:52vh;overflow:auto;display:grid;gap:8px">'+rows
-    +'<h4 style="margin:10px 0 2px">Cupos sin nombre</h4><div class="sub">Para lo que aún no tiene nombre (sobre todo clientes nuevos). Se descuentan solos cuando planeas un prospecto real del mismo tipo y fecha.</div><div id="plCupos">'+cuposH()+'</div>'
+    +'<h4 style="margin:10px 0 2px">Cupos sin nombre</h4><div class="sub">Para lo que aún no tiene nombre (sobre todo clientes nuevos). Se descuentan solos cuando capturas una cuenta del mismo tipo con esa fecha de mesa.</div><div id="plCupos">'+cuposH()+'</div>'
     +'<div class="plrow"><div class="two"><select class="field" id="cTipo">'+Object.keys(TIPOS).map(k=>'<option value="'+k+'">'+TIPOS[k]+'</option>').join('')+'</select><input class="field" id="cN" inputmode="numeric" placeholder="Cuántos"></div>'
-    +'<div class="two"><input class="field" id="cMonto" inputmode="numeric" placeholder="Monto total $"><span></span></div>'
-    +'<div class="two"><label class="lbl">Sube a mesa<input type="date" class="field" id="cM"></label><label class="lbl">Se desembolsa<input type="date" class="field" id="cD"></label></div>'
+    +'<div class="two"><input class="field" id="cMonto" inputmode="numeric" placeholder="Monto total $"><label class="lbl">Sube a mesa<input type="date" class="field" id="cM"></label></div>'
     +'<button class="btn" id="cAdd" type="button">+ Agregar cupo</button></div></div>'
     +'<div class="two"><button class="btn" id="plNo" type="button">Cancelar</button><button class="btn pri" id="plOk" type="button">Guardar</button></div>');
   $('#plNo').onclick=closeModal;
@@ -860,27 +898,27 @@ function planEditor(){
   const redrawC=()=>{ $('#plCupos').innerHTML=cuposH(); $$('#plCupos [data-cdel]').forEach(b=>b.onclick=()=>{ const c=pl.cupos.splice(+b.dataset.cdel,1)[0]; removed.push(c); redrawC(); }); };
   redrawC();
   $('#cAdd').onclick=()=>{
-    const n=parseNum($('#cN').value)||0, mo=parseNum($('#cMonto').value)||0, m=$('#cM').value||null, d=$('#cD').value||null;
-    if(!n||!mo){ toast('Pon cuántos y el monto'); return; } if(!m&&!d){ toast('Pon al menos una fecha'); return; }
-    const tipo=$('#cTipo').value, k=d?'d':'m';
-    const c={id:'c'+uid(),tipo,n,monto:mo,m,d,c0:pipeline.filter(p=>p.tipo===tipo&&p.pl&&p.pl[k]===(d||m)).length};
+    const n=parseNum($('#cN').value)||0, mo=parseNum($('#cMonto').value)||0, m=$('#cM').value||null;
+    if(!n||!mo){ toast('Pon cuántos y el monto'); return; } if(!m){ toast('Pon la fecha en que suben a mesa'); return; }
+    const tipo=$('#cTipo').value;
+    const c={id:'c'+uid(),tipo,n,monto:mo,m,c0:pipeline.filter(p=>p.tipo===tipo&&p.pl&&p.pl.m===m).length};
     if(fixed) c.add=todayStr();
-    pl.cupos.push(c); added.push(c); $('#cN').value=''; $('#cMonto').value=''; $('#cM').value=''; $('#cD').value=''; redrawC();
+    pl.cupos.push(c); added.push(c); $('#cN').value=''; $('#cMonto').value=''; $('#cM').value=''; redrawC();
   };
   $('#plOk').onclick=()=>{
     const ch=[];
-    $$('#plBody [data-pid]').forEach(inp=>{ const p=byId(inp.dataset.pid); if(!p) return; const f=inp.dataset.f, old=(p.pl&&p.pl[f])||'', nu=inp.value||''; if(old!==nu) ch.push({p,f,old,nu}); });
+    $$('#plBody [data-pid]').forEach(inp=>{ const p=byId(inp.dataset.pid); if(!p) return; const old=(p.pl&&p.pl.m)||'', nu=inp.value||''; if(old!==nu) ch.push({p,old,nu}); });
     const apply=(reason)=>{
-      ch.forEach(({p,f,old,nu})=>{
+      ch.forEach(({p,old,nu})=>{
         p.pl=p.pl||{}; if(fixed&&!old&&!p.pl.add&&!(pl.snap&&pl.snap[p.id])) p.pl.add=todayStr();
-        if(nu) p.pl[f]=nu; else delete p.pl[f];
-        if(fixed&&(old||nu)){ (p.pl.rep=p.pl.rep||[]).push({c:f,de:old||null,a:nu||null,mot:reason,f:todayStr()}); }
-        plog(p,'Plan '+(f==='m'?'sube a mesa':'se desembolsa')+': '+(old?fd(old):'—')+' → '+(nu?fd(nu):'sin fecha')+(reason?' ('+reason+')':''));
+        if(nu) p.pl.m=nu; else delete p.pl.m;
+        if(fixed&&(old||nu)){ (p.pl.rep=p.pl.rep||[]).push({c:'m',de:old||null,a:nu||null,mot:reason,f:todayStr()}); }
+        plog(p,'Plan sube a mesa: '+(old?fd(old):'—')+' → '+(nu?fd(nu):'sin fecha')+(reason?' ('+reason+')':''));
       });
       if(fixed&&(added.length||removed.length)){ pl.log.push({f:todayStr()+' '+nowHM(),x:(added.length?'+'+added.length+' cupo(s) ':'')+(removed.length?'−'+removed.length+' cupo(s) ':'')+'· '+reason}); }
       savePipeline(); savePlan(mon,pl); closeModal(); renderAll(); toast('Proyección guardada');
     };
-    if(fixed&&(ch.length||added.length||removed.length)){
+    if(fixed&&ch.some(x=>x.old)||fixed&&(added.length||removed.length)){
       closeModal();
       ask('Motivo del cambio','Vas a cambiar la proyección ya fijada ('+ch.length+' fecha(s)'+(added.length||removed.length?' y cupos':'')+'). Ej.: el cliente pidió otra fecha · falta documentación · mesa pidió corrección.','Guardar cambio',true,r=>{ apply(r); });
       return;
@@ -1068,16 +1106,19 @@ function card(p){
     else if(k==='de') dis=!!p.h.re; else if(k==='re') dis=!!p.h.de;
     return '<button type="button" class="hito k-'+k+' '+(on?'on':'')+'" data-h="'+k+'" data-id="'+p.id+'" '+(dis?'disabled':'')+' aria-pressed="'+on+'">'+lab+(on?'<small>'+fd(p.h[k].d)+' '+p.h[k].t+'</small>':'')+'</button>';
   };
+  const sem=pasaSemana(p), T0=todayStr(), futuro=!!(p.pl&&p.pl.m&&p.pl.m>T0)||sem;
+  const chipPlan=cl?'':sem?'<span class="age a-1">📆 aplazada a '+fdow((p.pl.nx&&p.pl.nx.a)||p.pl.w)+'</span>':(st==='Por enviar'&&p.pl&&p.pl.m?(p.pl.m>T0?'<span class="age" style="background:#E3EEFB;color:#1E5FA8">📅 sube a mesa '+fdow(p.pl.m)+'</span>':p.pl.m===T0?'<span class="age" style="background:#E3EEFB;color:#1E5FA8">📅 sube hoy</span>':'<span class="age" style="background:#E3EEFB;color:#1E5FA8">📅 sube hoy · venía del '+fdow(p.pl.m)+'</span>'):'');
   const notas=p.notas||[];
   const lastN=notas.length?notas[notas.length-1]:null;
   const olderN=notas.slice(0,-1).reverse();
   const log=(p.log||[]).slice().reverse();
   return '<div class="p" data-pid="'+p.id+'" data-st="'+st+'">'
     +'<div class="ptop"><span class="pname">'+tb(p.tipo)+esc(p.name)+'</span><span class="pmonto">'+money(amt(p))+((p.h.de||p.h.pf)&&p.montoAut!=null&&p.montoAut!==p.monto?'<span class="sub" style="display:block;font-size:10px">solicitado '+money(p.monto)+'</span>':'')+'</span></div>'
-    +'<div class="pmeta"><span class="pill '+cls+'">'+st+'</span><span>'+esc(asesorName(p.asesor))+'</span><span>· '+esc(TIPOS[p.tipo]||'Nuevo')+'</span>'+(!cl&&stTxt(p)?'<span class="age a-'+lvl(p)+'">'+stTxt(p)+'</span>':'')+'</div>'
+    +'<div class="pmeta"><span class="pill '+cls+'">'+st+'</span><span>'+esc(asesorName(p.asesor))+'</span><span>· '+esc(TIPOS[p.tipo]||'Nuevo')+'</span>'+(!cl&&stTxt(p)?'<span class="age a-'+lvl(p)+'">'+stTxt(p)+'</span>':'')+chipPlan+'</div>'
     +'<div class="hitos">'+HK.map(btn).join('')+'</div>'
-    +'<div class="pfoot"><button type="button" class="pin '+(p.h.pin?'on':'')+'" data-pin="'+p.id+'" '+(cl?'disabled':'')+'>📌 Se desembolsa hoy</button>'+(stageOf(p)==='Por enviar'?'<button type="button" class="pin '+(isDif(p)?'on':'')+'" data-dif="'+p.id+'">⏸ '+(isDif(p)?'Aplazado hoy · volver a incluir':'No sube hoy')+'</button>':'')+(stageOf(p)==='Por firmar'?'<button type="button" class="pin" data-aut="'+p.id+'">💲 Monto autorizado</button>':'')+'<button type="button" class="pin" data-nota="'+p.id+'">📝 Nota</button><button type="button" class="pin" data-edit="'+p.id+'">✏️ Editar</button></div>'
-    +(!cl?'<div class="sub" style="margin:6px 0 0"><label>📅 Fecha estimada de desembolso <span style="opacity:.7">(opcional, si no sale hoy ni mañana)</span> <input type="date" data-fest="'+p.id+'" value="'+(p.fechaEst||'')+'" min="'+todayStr()+'" style="font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:8px"></label></div>':'')
+    +'<div class="pfoot"><button type="button" class="pin '+(p.h.pin?'on':'')+'" data-pin="'+p.id+'" '+(cl?'disabled':'')+'>📌 Se desembolsa hoy</button>'+(stageOf(p)==='Por enviar'&&!futuro?'<button type="button" class="pin '+(isDif(p)?'on':'')+'" data-dif="'+p.id+'">⏸ '+(isDif(p)?'Aplazado hoy · volver a incluir':'No sube hoy')+'</button>':'')+(stageOf(p)==='Por firmar'?'<button type="button" class="pin" data-aut="'+p.id+'">💲 Monto autorizado</button>':'')+'<button type="button" class="pin" data-nota="'+p.id+'">📝 Nota</button><button type="button" class="pin" data-more="1" aria-expanded="false">⋯ más</button></div>'
+    +'<div class="pfoot more" hidden><button type="button" class="pin" data-edit="'+p.id+'">✏️ Editar</button>'+(!cl?'<button type="button" class="pin '+(sem?'on':'')+'" data-sem="'+p.id+'">'+(sem?'↩ Traer a esta semana':'📆 Aplazar con nueva fecha')+'</button>':'')+'</div>'
+    +(!cl&&stageOf(p)==='Por enviar'&&!sem?'<div class="sub" style="margin:6px 0 0"><label>📅 Sube a mesa el <input type="date" data-mesa="'+p.id+'" value="'+((p.pl&&p.pl.m)||'')+'" style="font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:8px"></label> <span style="opacity:.7">(vacío = hoy)</span></div>':'')
     +(lastN?'<div class="nota">📝 '+esc(lastN.x)+' <span class="d">('+fd(lastN.d)+')</span>'+(olderN.length?'<details class="hist"><summary>'+olderN.length+' nota(s) anterior(es)</summary>'+olderN.map(n=>'<div>'+fd(n.d)+' · '+esc(n.x)+'</div>').join('')+'</details>':'')+'</div>':'')
     +(p.motivo&&p.h.re?'<div class="motivo">Motivo: '+esc(p.motivo)+'</div>':'')
     +(log.length?'<details class="hist"><summary>Historial</summary>'+log.map(l=>'<div>'+fd(l.ts.slice(0,10))+' · '+esc(l.txt)+'</div>').join('')+'</details>':'')
@@ -1202,7 +1243,7 @@ function addProspect(){
   const doAdd=()=>{
     const p={id:'p'+uid(),name:nm,monto:mo,asesor:as,tipo:$('#nTipo').value,h:{pe:{d:todayStr(),t:nowHM()}},notas:[],log:[]};
     plog(p,'Creado en Por enviar por '+money(mo));
-    { const pm=$('#nPm').value, pd=$('#nPd').value; if(pm||pd){ p.pl={}; if(pm) p.pl.m=pm; if(pd) p.pl.d=pd; if(getPlan(mondayOf(todayStr())).fixedAt) p.pl.add=todayStr(); plog(p,'Plan: sube a mesa '+(pm?fd(pm):'—')+' · se desembolsa '+(pd?fd(pd):'—')); } $('#nPm').value=''; $('#nPd').value=''; }
+    { const pm=$('#nPm').value; if(pm){ p.pl={m:pm}; plog(p,'Plan: sube a mesa '+fd(pm)); } if(getPlan(mondayOf(todayStr())).fixedAt){ p.pl=p.pl||{}; p.pl.add=todayStr(); } $('#nPm').value=''; }
     pipeline.push(p); savePipeline();
     $('#nNombre').value=''; $('#nMonto').value=''; $('#nTipo').value=''; $$('#nTipos .tipo').forEach(b=>b.setAttribute('aria-pressed','false')); $('#nTipos').classList.remove('err'); $('#addDet').open=false; fStage='abiertas'; renderAll(); toast('Agregado como Por enviar');
   };
@@ -1374,8 +1415,8 @@ function buildExport(full){
   const qq=l=>({n:l.length,monto:sum(l)});
   data.etapas={porEnviar:qq(pe),enMesa:qq(en),porFirmar:{n:pf.length,monto:sumD(pf)},rechazadosSemana:qq(reS),desembolsadosSemana:{n:deS.length,monto:sumD(deS)}};
   { const m0=mondayOf(T), W=planWeek(m0); data.plan={}; [addDays(m0,-7),m0].forEach(m=>{ if(jget(planKey(m),null)) data.plan[m]=getPlan(m); });
-    data.proyeccion={lunes:m0,fijadaEn:W.pl.fixedAt,mesa:{n:W.tot.mN,monto:W.tot.mM},desembolso:{n:W.tot.dN,monto:W.tot.dM},porConseguir:{n:W.tot.cupN,monto:W.tot.cupM},original:W.orig?{mesa:{n:W.orig.mN,monto:W.orig.mM},desembolso:{n:W.orig.dN,monto:W.orig.dM}}:null,cambios:planCounts(m0),
-      dias:W.days.map(x=>({d:x.d,mesa:{n:x.mesa.n,monto:x.mesa.monto},desembolso:{n:x.des.n,monto:x.des.monto},realMesa:x.realM,realDesembolso:x.realD}))}; }
+    data.proyeccion={lunes:m0,fijadaEn:W.pl.fixedAt,desembolso:{n:W.tot.dN,monto:W.tot.dM},porCerteza:W.tot.cert,porConseguir:{n:W.tot.cupN,monto:W.tot.cupM},sinFechaMesa:W.tot.sinF,mesa:{n:W.tot.mN,monto:W.tot.mM},original:W.orig,cambios:planCounts(m0),
+      dias:W.days.map(x=>({d:x.d,mesa:{n:x.mesa.n,monto:x.mesa.monto},realMesa:x.realM,realDesembolso:x.realD}))}; }
   data.metaSemana={lunes:mondayOf(T),meta:loadMeta(mondayOf(T)),piso:metaPiso(mondayOf(T)),asesoresElegibles:hcSemana(mondayOf(T))};
   return data;
 }
@@ -1405,6 +1446,23 @@ function downloadJSON(str,name){ const b=new Blob([str],{type:'application/json'
 function sendResult(ok,title,detail){
   openModal('<h3>'+(ok?'✅ ':'⚠️ ')+esc(title)+'</h3><div class="sub">'+esc(detail)+'</div><div class="acts"><button class="btn pri" id="srOk" type="button">Listo</button></div>');
   $('#srOk').onclick=closeModal;
+}
+// Después de las 6 pm, antes de mandar el cierre: recordar comentar lo que debía firmarse/desembolsarse y lo que debía subir a mesa y no subió.
+function pedirCierre(){
+  if(new Date().getHours()<18){ enviarGP(); return; }
+  const T=todayStr(), hoyNota=p=>(p.notas||[]).some(n=>n.d===T), lk=lockedToday();
+  const pf=pipeline.filter(p=>stageOf(p)==='Por firmar');
+  const idsM=new Set(mesaProy(T,null).map(p=>p.id)); if(lk) (lk.mesa||[]).forEach(id=>idsM.add(id));
+  const sm=pipeline.filter(p=>idsM.has(p.id)&&stageOf(p)==='Por enviar'&&!isDif(p));
+  if(!pf.length&&!sm.length){ enviarGP(); return; }
+  const fal=pf.concat(sm).filter(p=>!hoyNota(p)).length;
+  const li=l=>l.map(p=>'<div class="sub" style="margin:2px 0">'+(hoyNota(p)?'✅':'⚠️')+' <b>'+esc(p.name)+'</b> · '+money(amt(p))+(hoyNota(p)?'':' — sin comentario de hoy')+'</div>').join('');
+  openModal('<h3>🕕 Vas a mandar el cierre</h3><div class="sub">Acuérdate de actualizar el comentario de lo que <b>no se movió hoy</b>.'+(fal?' Te faltan <b>'+fal+'</b>.':' Ya están todos comentados.')+'</div>'
+    +(pf.length?'<h4 style="margin:10px 0 2px">✍️ Por firmar que no se desembolsaron</h4>'+li(pf):'')
+    +(sm.length?'<h4 style="margin:10px 0 2px">📤 Debían subir a mesa y no subieron</h4>'+li(sm):'')
+    +'<div class="acts" style="margin-top:12px"><button class="btn'+(fal?' pri':'')+'" id="cvIr" type="button">Ir a comentar</button><button class="btn'+(fal?'':' pri')+'" id="cvEnv" type="button">Enviar cierre'+(fal?' así':'')+'</button></div>');
+  $('#cvIr').onclick=()=>{ closeModal(); const tb=document.querySelector('.tab[data-v="seg"]'); if(tb) tb.click(); };
+  $('#cvEnv').onclick=()=>{ closeModal(); enviarGP(); };
 }
 async function enviarGP(){
   if(!cfg.sucursal){ toast('Primero captura la sucursal (arriba, "editar")'); return; }
@@ -1486,7 +1544,7 @@ document.addEventListener('click',e=>{
   }
   if(t.id==='btnIcs'){ descargarRecordatorios(); return; }
   if(t.id==='btnWa'){ showWa(); return; }
-  if(t.id==='btnSend'){ enviarGP(); return; }
+  if(t.id==='btnSend'){ pedirCierre(); return; }
   if(t.id==='cfgBtn'){ cfgEditing=!cfgEditing; renderHeader(); return; }
   if(t.classList&&t.classList.contains('tipo')&&t.closest('#nTipos')){
     $('#nTipo').value=t.dataset.t; $('#nTipos').classList.remove('err');
@@ -1495,7 +1553,6 @@ document.addEventListener('click',e=>{
   if(t.id==='eDel'){ const pid=(window.__editPid||''); const p=byId(pid); if(p){ closeModal(); eliminarProspecto(p); } return; }
   if(t.id==='plEdit'){ planEditor(); return; }
   if(t.id==='plFix'){ ask('Fijar la proyección','Se congela la foto original de la semana. Después, cualquier cambio de fecha o cupo pide motivo y queda registrado contra la original.','Fijar',false,()=>{ planFijar(); }); return; }
-  if(t.id==='plHoy'){ planHoy(); return; }
   if(t.id==='plTxt'){ const tx=planTexto(mondayOf(fecha)); openModal('<h3>📋 Texto para dirección</h3><textarea class="field" id="plTa" rows="12" readonly>'+esc(tx)+'</textarea><div class="two"><button class="btn" id="plCp" type="button">Copiar</button><button class="btn pri" id="plWa" type="button">Abrir WhatsApp</button></div><button class="btn" id="plCl" type="button">Cerrar</button>'); $('#plCl').onclick=closeModal; $('#plCp').onclick=()=>{ const ta=$('#plTa'); ta.select(); try{ navigator.clipboard.writeText(tx).catch(()=>document.execCommand('copy')); }catch(e){ document.execCommand('copy'); } toast('Texto copiado'); }; $('#plWa').onclick=()=>{ window.open('https://wa.me/?text='+encodeURIComponent(tx),'_blank'); }; return; }
   if(t.id==='nAdd'){ addProspect(); return; }
   if(t.id==='aAdd'){ addAsesor(); return; }
@@ -1504,6 +1561,8 @@ document.addEventListener('click',e=>{
   const fs=t.closest('[data-fs]'); if(fs){ fStage=fs.dataset.fs; renderSeg(); return; }
   const hb=t.closest('[data-h]'); if(hb&&!hb.disabled){ const p=byId(hb.dataset.id), k=hb.dataset.h; if(p) (p.h[k]?unmark(p,k):mark(p,k)); return; }
   const aub=t.closest('[data-aut]'); if(aub){ const p=byId(aub.dataset.aut); if(p) corregirAutorizado(p); return; }
+  const mb=t.closest('[data-more]'); if(mb){ const bx=mb.closest('.p').querySelector('.pfoot.more'); bx.hidden=!bx.hidden; mb.setAttribute('aria-expanded',String(!bx.hidden)); return; }
+  const swb=t.closest('[data-sem]'); if(swb){ const p=byId(swb.dataset.sem); if(p) aplazarCuenta(p); return; }
   const dfb=t.closest('[data-dif]'); if(dfb){ const p=byId(dfb.dataset.dif); if(p) togglePosponer(p); return; }
   const pn=t.closest('[data-pin]'); if(pn&&!pn.disabled){ const p=byId(pn.dataset.pin); if(p) togglePin(p); return; }
   const nt=t.closest('[data-nota]'); if(nt){ const p=byId(nt.dataset.nota); if(p) addNota(p); return; }
@@ -1586,7 +1645,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='fecha'){ fecha=t.value||todayStr(); renderAll(); return; }
-  if(t.dataset&&t.dataset.fest){ const p=byId(t.dataset.fest); if(p){ if(t.value){ p.fechaEst=t.value; plog(p,'Fecha estimada de desembolso: '+fd(t.value)); } else { delete p.fechaEst; plog(p,'Quitó la fecha estimada de desembolso'); } savePipeline(); renderAll(); toast(t.value?'Fecha estimada guardada: '+fd(t.value):'Fecha estimada quitada'); } return; }
+  if(t.dataset&&t.dataset.mesa){ const p=byId(t.dataset.mesa); if(p) setMesaFecha(p,t.value||''); return; }
   if(t.id==='fAsesor'){ fAs=t.value; renderSeg(); return; }
   if(t.id==='sucSel'){
     if(t.value==='__otra__'){ $('#sucOtra').style.display=''; $('#sucOtra').focus(); cfg.sucursal=$('#sucOtra').value.trim(); }
@@ -2145,10 +2204,10 @@ idbGet('cartera').then(c=>{ if(c){ cart=c; const m=monthsList(), mes=today().sli
     Object.keys(d.dias).forEach(k=>S('dia:'+k,d.dias[k]));
     S('meta:'+mon(0),d.meta);
     { // proyección semanal de muestra
-      const PL={pd1:{m:mon(0),d:mon(4)},pd2:{d:mon(5)},pd3:{d:mon(2)},pd8:{m:mon(1),d:mon(5),rep:[{c:'d',de:mon(3),a:mon(5),mot:'Falta comprobante de domicilio',f:mon(2)}]},pd9:{d:mon(3)},pd10:{d:mon(5),add:mon(2)}};
+      const PL={pd1:{m:mon(0)},pd2:{m:mon(1)},pd3:{m:mon(0)},pd8:{m:mon(2),rep:[{c:'m',de:mon(1),a:mon(2),mot:'Falta comprobante de domicilio',f:mon(1)}]},pd9:{m:mon(3)},pd10:{m:mon(3),add:mon(2)}};
       const pip2=d.pip.map(q=>PL[q.id]?Object.assign({},q,{pl:PL[q.id]}):q); S('pipeline',pip2);
-      const snap={pd1:{m:mon(0),d:mon(4),monto:45000,name:'Abarrotes La Esperanza'},pd2:{d:mon(5),monto:60000,name:'Tortillería Doña Lupe'},pd3:{d:mon(2),monto:80000,name:'Carnicería El Torito'},pd8:{m:mon(1),d:mon(3),monto:55000,name:'Fruterías Don Beto'},pd9:{d:mon(3),monto:40000,name:'Cocina Económica Mary'}};
-      S('plan:'+mon(0),{fixedAt:mon(0)+' 08:30',snap,cuposSnap:[{tipo:'nuevo',n:2,monto:90000,m:null,d:mon(4)}],cupos:[{id:'cdm1',tipo:'nuevo',n:2,monto:90000,m:null,d:mon(4),c0:0}],log:[]});
+      const snap={pd1:{m:mon(0),monto:45000,name:'Abarrotes La Esperanza'},pd2:{m:mon(1),monto:60000,name:'Tortillería Doña Lupe'},pd3:{m:mon(0),monto:80000,name:'Carnicería El Torito'},pd8:{m:mon(1),monto:55000,name:'Fruterías Don Beto'},pd9:{m:mon(3),monto:40000,name:'Cocina Económica Mary'}};
+      S('plan:'+mon(0),{fixedAt:mon(0)+' 08:30',snap,cuposSnap:[{tipo:'nuevo',n:2,monto:90000,m:mon(2)}],cupos:[{id:'cdm1',tipo:'nuevo',n:2,monto:90000,m:mon(2),c0:0}],log:[]});
     }
     localStorage.setItem(P+'demo','1'); localStorage.setItem(P+'lastModified',new Date().toISOString());
     location.reload();
