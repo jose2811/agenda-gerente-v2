@@ -270,12 +270,12 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
   <section class="view on" id="v-resumen">
     <div class="banner" id="fechasBanner" style="display:none"></div>
     <div class="banner info" id="pastBanner" style="display:none"></div>
-    <div class="lock" id="lock"></div>
-    <div class="board" id="board"></div>
-
     <details class="blk"><summary>🏦 Mesa de análisis y firma <span id="mesaCom" class="mesacom"></span></summary>
       <div class="board" id="mesaBoard"></div>
     </details>
+
+    <div class="lock" id="lock"></div>
+    <div class="board" id="board"></div>
 
     <div class="card" id="metaSem"></div>
     <div class="card" id="planCard"></div>
@@ -451,7 +451,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.28.1';
+const VERSION='2.28.2';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
