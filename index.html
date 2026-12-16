@@ -63,7 +63,8 @@ h1,h2,h3{margin:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:12px}
 .card h3{font-size:13px;font-weight:700;margin-bottom:8px}
 .sub{font-size:12px;color:var(--muted)}
-.dchips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:7px 0 0}.dchips .dl{font-size:12px;color:var(--muted);margin-right:2px}.dchip{font:inherit;font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}.dchip.on{background:#1E5FA8;border-color:#1E5FA8;color:#fff}
+.dchips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:7px 0 0}.dchips .dl{font-size:12px;color:var(--muted);flex:0 0 100%;margin:0 0 1px}.dchip{font:inherit;font-size:12.5px;font-weight:700;padding:7px 0;flex:1 1 0;min-width:0;text-align:center;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}.dchip.on{background:#1E5FA8;border-color:#1E5FA8;color:#fff}
+.dchip.past{opacity:.38;cursor:default}.dchip.late{opacity:1;background:#B3261E;border-color:#B3261E;color:#fff}
 .modo{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:6px}
 h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px;font-weight:600}
 .banner{background:var(--warn-soft);border:1px solid #F0DCA0;border-radius:var(--r);padding:10px 14px;margin-bottom:12px;font-size:12.5px;line-height:1.5}
@@ -454,7 +455,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.30.1';
+const VERSION='2.30.2';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -569,8 +570,12 @@ function at(x,D,cut){ if(!x) return null; if(x.d<D) return x; if(x.d===D&&(!cut|
 const modoDia=()=>!(cfg&&cfg.modoDia===false);   // prendido por defecto; solo se apaga si alguien lo desmarca a propósito
 function diasSemana(T){ const out=[]; let d=T; const mon=mondayOf(T); for(let i=0;i<7;i++){ if(d>addDays(mon,5)) break; if(new Date(d+'T00:00:00').getDay()!==0) out.push(d); d=addDays(d,1); } return out; }
 function chipsDia(p){
-  const T=todayStr(), cur=(p.pl&&p.pl.m)||'';
-  return '<div class="dchips" data-chips="'+p.id+'"><span class="dl">📅 Sube a mesa:</span>'+diasSemana(T).map(d=>'<button type="button" class="dchip'+(cur===d?' on':'')+'" data-dia="'+p.id+'" data-d="'+d+'">'+(d===T?'Hoy':DOW[new Date(d+'T00:00:00').getDay()])+'</button>').join('')+'</div>';
+  const T=todayStr(), cur=(p.pl&&p.pl.m)||'', mon=mondayOf(T);
+  const dias=[0,1,2,3,4,5].map(k=>addDays(mon,k));
+  return '<div class="dchips" data-chips="'+p.id+'"><span class="dl">📅 Sube a mesa:</span>'+dias.map(d=>{
+    const past=d<T, on=cur===d, lab=d===T?'Hoy':DOW[new Date(d+'T00:00:00').getDay()];
+    return '<button type="button" class="dchip'+(on?' on':'')+(past?' past':'')+(past&&on?' late':'')+'" data-dia="'+p.id+'" data-d="'+d+'"'+(past?' disabled':'')+'>'+lab+'</button>';
+  }).join('')+'</div>';
 }
 function mesaProy(D,cut){
   return pipeline.filter(p=>{
