@@ -63,6 +63,8 @@ h1,h2,h3{margin:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:12px}
 .card h3{font-size:13px;font-weight:700;margin-bottom:8px}
 .sub{font-size:12px;color:var(--muted)}
+.dchips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:7px 0 0}.dchips .dl{font-size:12px;color:var(--muted);margin-right:2px}.dchip{font:inherit;font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}.dchip.on{background:#1E5FA8;border-color:#1E5FA8;color:#fff}
+.modo{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:6px}
 h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px;font-weight:600}
 .banner{background:var(--warn-soft);border:1px solid #F0DCA0;border-radius:var(--r);padding:10px 14px;margin-bottom:12px;font-size:12.5px;line-height:1.5}
 .banner.info{background:var(--m1-soft);border-color:#C9DBEF;color:var(--m1)}
@@ -252,6 +254,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
       <select id="sucSel"><option value="">Sucursal…</option><option>Oblatos</option><option>Tlajomulco</option><option>Tlaquepaque</option><option>Tonalá</option><option>Zapopan</option><option value="__otra__">Otra…</option></select>
       <input id="sucOtra" placeholder="Nombre de la sucursal" style="display:none">
       <input id="gerIn" placeholder="Nombre del gerente">
+      <label class="modo"><input type="checkbox" id="modoDia"> Modo por día (piloto): elegir el día en que sube a mesa</label>
     </div>
     <button class="linkbtn" id="cfgBtn" type="button">editar</button>
   </div>
@@ -451,7 +454,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.29.0';
+const VERSION='2.30.0';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -562,6 +565,13 @@ const finOf=p=>p.h.de||p.h.re||null;
 function stageOf(p){ if(p.h.re) return 'Rechazado'; if(p.h.de) return 'Desembolsado'; if(p.h.pf) return 'Por firmar'; if(p.h.en) return 'En mesa'; if(p.h.pe) return 'Por enviar'; return 'Sin etapa'; }
 const isClosed=p=>!!finOf(p);
 function at(x,D,cut){ if(!x) return null; if(x.d<D) return x; if(x.d===D&&(!cut||x.t<=cut)) return x; return null; }
+// Modo por día (piloto): "Por enviar" solo cuenta para un día si el gerente lo eligió. Sin día = no cuenta.
+const modoDia=()=>!!(cfg&&cfg.modoDia);
+function diasSemana(T){ const out=[]; let d=T; const mon=mondayOf(T); for(let i=0;i<7;i++){ if(d>addDays(mon,5)) break; if(new Date(d+'T00:00:00').getDay()!==0) out.push(d); d=addDays(d,1); } return out; }
+function chipsDia(p){
+  const T=todayStr(), cur=(p.pl&&p.pl.m)||'';
+  return '<div class="dchips" data-chips="'+p.id+'"><span class="dl">📅 Sube a mesa:</span>'+diasSemana(T).map(d=>'<button type="button" class="dchip'+(cur===d?' on':'')+'" data-dia="'+p.id+'" data-d="'+d+'">'+(d===T?'Hoy':DOW[new Date(d+'T00:00:00').getDay()])+'</button>').join('')+'</div>';
+}
 function mesaProy(D,cut){
   return pipeline.filter(p=>{
     const pe=at(p.h.pe,D,cut); if(!pe) return false;
@@ -569,6 +579,7 @@ function mesaProy(D,cut){
     const end=e?e.d:(f?f.d:null);
     if(p.difs&&p.difs.some(x=>x.d===D)) return false;   // aplazado ese día: no cuenta en lo proyectado
     if(p.pl&&p.pl.m&&p.pl.m>D) return false;            // planeado para subir a mesa después: todavía no presiona hoy
+    if(modoDia()&&D>=todayStr()&&!end&&!(p.pl&&p.pl.m===D)) return false;   // modo por día: sin día elegido (o se pasó) no cuenta
     if(p.pl&&p.pl.w&&p.pl.w>mondayOf(D)) return false;  // pasó a la próxima semana: no presiona hoy
     return !end||end>=D;
   });
@@ -1012,6 +1023,7 @@ function renderResumen(){
   const proyIds=proy.map(p=>p.id);
   const sentOut=sent.filter(p=>!proyIds.includes(p.id));
   let hintMesa='';
+  if(modoDia()){ const sd=pipeline.filter(p=>stageOf(p)==='Por enviar'&&!pasaSemana(p)&&!(p.pl&&p.pl.m>=todayStr())).length; if(sd) hintMesa='⚠ '+sd+' por enviar sin día elegido (no cuentan)'; }
   if(sets.locked){ const add=mesaProy(D,null).filter(p=>!day.lock.mesa.includes(p.id)).length; if(add) hintMesa='+'+add+' marcado(s) como Por enviar después de fijar'; }
   const pe=pipeline.filter(p=>stageOf(p)==='Por enviar'), en=pipeline.filter(p=>stageOf(p)==='En mesa'), pf=pipeline.filter(p=>stageOf(p)==='Por firmar'), reS=rechSemana(D);
   let m='';
@@ -1144,6 +1156,7 @@ function card(p){
   const curK={'Por enviar':'pe','En mesa':'en','Por firmar':'pf','Desembolsado':'de'}[st]||'', nxt={'Por enviar':['en','📤 Subió a mesa'],'En mesa':['pf','✍️ Pasó a por firmar'],'Por firmar':['de','💰 Se desembolsó']}[st]||null;
   const comChip=(!cl&&necesitaCom(p))?(tieneComHoy(p)?'<span class="age" style="background:#E5F2E9;color:#2F7A4D">💬 comentada hoy</span>':'<button type="button" class="age comchip'+(comTarde()?' late':'')+'" data-nota="'+p.id+'">⚠ falta comentario de hoy</button>'):'';
   const sem=pasaSemana(p), T0=todayStr(), futuro=!!(p.pl&&p.pl.m&&p.pl.m>T0)||sem;
+  const mdChip=(!cl&&!sem&&modoDia()&&st==='Por enviar')?(!(p.pl&&p.pl.m)?'<span class="age" style="background:#FBE3E1;color:#B3261E">⚠ sin día · no cuenta</span>':p.pl.m<T0?'<span class="age" style="background:#FBE3E1;color:#B3261E">⚠ se pasó (era '+fdow(p.pl.m)+') · no cuenta</span>':''):'';
   const chipPlan=cl?'':sem?'<span class="age a-1">📆 aplazada a '+fdow((p.pl.nx&&p.pl.nx.a)||p.pl.w)+'</span>':(st==='Por enviar'&&p.pl&&p.pl.m?(p.pl.m>T0?'<span class="age" style="background:#E3EEFB;color:#1E5FA8">📅 sube a mesa '+fdow(p.pl.m)+'</span>':p.pl.m===T0?'<span class="age" style="background:#E3EEFB;color:#1E5FA8">📅 sube hoy</span>':'<span class="age" style="background:#E3EEFB;color:#1E5FA8">📅 sube hoy · venía del '+fdow(p.pl.m)+'</span>'):'');
   const notas=p.notas||[];
   const lastN=notas.length?notas[notas.length-1]:null;
@@ -1151,12 +1164,12 @@ function card(p){
   const log=(p.log||[]).slice().reverse();
   return '<div class="p" data-pid="'+p.id+'" data-st="'+st+'">'
     +'<div class="ptop"><span class="pname">'+tb(p.tipo)+esc(p.name)+'</span><span class="pmonto">'+money(amt(p))+((p.h.de||p.h.pf)&&p.montoAut!=null&&p.montoAut!==p.monto?'<span class="sub" style="display:block;font-size:10px">solicitado '+money(p.monto)+'</span>':'')+'</span></div>'
-    +'<div class="pmeta"><span class="pill '+cls+'">'+st+'</span><span>'+esc(asesorName(p.asesor))+'</span><span>· '+esc(TIPOS[p.tipo]||'Nuevo')+'</span>'+(!cl&&stTxt(p)?'<span class="age a-'+lvl(p)+'">'+stTxt(p)+'</span>':'')+chipPlan+comChip+'</div>'
+    +'<div class="pmeta"><span class="pill '+cls+'">'+st+'</span><span>'+esc(asesorName(p.asesor))+'</span><span>· '+esc(TIPOS[p.tipo]||'Nuevo')+'</span>'+(!cl&&stTxt(p)?'<span class="age a-'+lvl(p)+'">'+stTxt(p)+'</span>':'')+(mdChip||chipPlan)+comChip+'</div>'
     +(st==='Rechazado'?'':'<div class="steps">'+[['pe','Por enviar'],['en','En mesa'],['pf','Por firmar'],['de','Desembolsado']].map(([k,lab])=>'<div class="stp k-'+k+(p.h[k]?' done':'')+(k===curK?' cur':'')+'"><i></i><span>'+lab+'</span>'+(p.h[k]?'<small>'+fd(p.h[k].d)+' '+p.h[k].t+'</small>':'')+'</div>').join('')+'</div>')
     +(nxt?'<button type="button" class="nextbtn n-'+nxt[0]+'" data-h="'+nxt[0]+'" data-id="'+p.id+'">'+nxt[1]+'</button>':'')
     +'<div class="pfoot"><button type="button" class="pin '+(p.h.pin?'on':'')+'" data-pin="'+p.id+'" '+(cl?'disabled':'')+'>📌 Se desembolsa hoy</button>'+(stageOf(p)==='Por enviar'&&!futuro?'<button type="button" class="pin '+(isDif(p)?'on':'')+'" data-dif="'+p.id+'">⏸ '+(isDif(p)?'Aplazado hoy · volver a incluir':'No sube hoy')+'</button>':'')+(stageOf(p)==='Por firmar'?'<button type="button" class="pin" data-aut="'+p.id+'">💲 Monto autorizado</button>':'')+'<button type="button" class="pin" data-nota="'+p.id+'">📝 Nota</button><button type="button" class="pin" data-more="1" aria-expanded="false">⋯ más</button></div>'
     +'<div class="pfoot more" hidden><div class="hitos" style="width:100%">'+HK.map(btn).join('')+'</div><button type="button" class="pin" data-edit="'+p.id+'">✏️ Editar</button>'+(!cl?'<button type="button" class="pin '+(sem?'on':'')+'" data-sem="'+p.id+'">'+(sem?'↩ Traer a esta semana':'📆 Aplazar con nueva fecha')+'</button>':'')+'</div>'
-    +(!cl&&stageOf(p)==='Por enviar'&&!sem?'<div class="sub" style="margin:6px 0 0"><label>📅 Sube a mesa el <input type="date" data-mesa="'+p.id+'" value="'+((p.pl&&p.pl.m)||'')+'" style="font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:8px"></label> <span style="opacity:.7">(vacío = hoy)</span></div>':'')
+    +(!cl&&stageOf(p)==='Por enviar'&&!sem&&modoDia()?chipsDia(p):'')+(!cl&&stageOf(p)==='Por enviar'&&!sem&&!modoDia()?'<div class="sub" style="margin:6px 0 0"><label>📅 Sube a mesa el <input type="date" data-mesa="'+p.id+'" value="'+((p.pl&&p.pl.m)||'')+'" style="font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:8px"></label> <span style="opacity:.7">(vacío = hoy)</span></div>':'')
     +(lastN?'<div class="nota">📝 '+esc(lastN.x)+' <span class="d">('+fd(lastN.d)+')</span>'+(olderN.length?'<details class="hist"><summary>'+olderN.length+' nota(s) anterior(es)</summary>'+olderN.map(n=>'<div>'+fd(n.d)+' · '+esc(n.x)+'</div>').join('')+'</details>':'')+'</div>':'')
     +(p.motivo&&p.h.re?'<div class="motivo">Motivo: '+esc(p.motivo)+'</div>':'')
     +(log.length?'<details class="hist"><summary>Historial</summary>'+log.map(l=>'<div>'+fd(l.ts.slice(0,10))+' · '+esc(l.txt)+'</div>').join('')+'</details>':'')
@@ -1338,7 +1351,7 @@ function renderHeader(){
   const FIJAS=['Oblatos','Tlajomulco','Tlaquepaque','Tonalá','Zapopan'];
   if(cfgEditing){
     const s=cfg.sucursal||''; if(!s){ $('#sucSel').value=''; } else if(FIJAS.includes(s)){ $('#sucSel').value=s; $('#sucOtra').style.display='none'; } else { $('#sucSel').value='__otra__'; $('#sucOtra').style.display=''; $('#sucOtra').value=s; }
-    $('#gerIn').value=cfg.gerente||'';
+    $('#gerIn').value=cfg.gerente||''; $('#modoDia').checked=!!cfg.modoDia;
   }
   const _t=/prueba|test|demo/i.test((cfg.sucursal||'')+' '+(cfg.gerente||''));
   $('#testFrame').classList.toggle('hidden',!_t); $('#testTab').classList.toggle('hidden',!_t);
@@ -1437,7 +1450,7 @@ function buildExport(full){
   let dates=lsKeys('dia:').map(k=>k.slice(4)); if(!dates.includes(T)) dates.push(T);
   if(!full) dates=dates.filter(d=>d>=from);
   dates.sort();
-  const data={formato:'agenda-gerente-v2',version:VERSION,exportedAt:new Date().toISOString(),sucursal:cfg.sucursal||'',gerente:cfg.gerente||'',region:cfg.region||REGION_DEFAULT,fechaVista:fecha,
+  const data={formato:'agenda-gerente-v2',version:VERSION,exportedAt:new Date().toISOString(),sucursal:cfg.sucursal||'',gerente:cfg.gerente||'',region:cfg.region||REGION_DEFAULT,fechaVista:fecha,modoDia:!!cfg.modoDia,
     asesores,casos,solicitudes:full?solicitudes:solicitudes.filter(x=>x.estado!=='resuelta'||solDias(x.resueltoEn||x.creado)<=14),
     dias:{},resumenDias:{},compromisoLog:{},metas:{},eliminados:jget('eliminados',[])};
   const pip=full?pipeline:pipeline.filter(p=>{ const f=finOf(p); return !f||f.d>=cutoff; });
@@ -1599,6 +1612,7 @@ document.addEventListener('click',e=>{
   const hb=t.closest('[data-h]'); if(hb&&!hb.disabled){ const p=byId(hb.dataset.id), k=hb.dataset.h; if(p) (p.h[k]?unmark(p,k):mark(p,k)); return; }
   const aub=t.closest('[data-aut]'); if(aub){ const p=byId(aub.dataset.aut); if(p) corregirAutorizado(p); return; }
   const mb=t.closest('[data-more]'); if(mb){ const bx=mb.closest('.p').querySelector('.pfoot.more'); bx.hidden=!bx.hidden; mb.setAttribute('aria-expanded',String(!bx.hidden)); return; }
+  const dch=t.closest('[data-dia]'); if(dch){ const p=byId(dch.dataset.dia); if(p) setMesaFecha(p,dch.dataset.d); return; }
   const swb=t.closest('[data-sem]'); if(swb){ const p=byId(swb.dataset.sem); if(p) aplazarCuenta(p); return; }
   const dfb=t.closest('[data-dif]'); if(dfb){ const p=byId(dfb.dataset.dif); if(p) togglePosponer(p); return; }
   const pn=t.closest('[data-pin]'); if(pn&&!pn.disabled){ const p=byId(pn.dataset.pin); if(p) togglePin(p); return; }
@@ -1683,6 +1697,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='fecha'){ fecha=t.value||todayStr(); renderAll(); return; }
+  if(t.id==='modoDia'){ cfg.modoDia=t.checked; jset('config',cfg); renderAll(); toast(t.checked?'Modo por día activado':'Modo por día apagado'); return; }
   if(t.dataset&&t.dataset.mesa){ const p=byId(t.dataset.mesa); if(p) setMesaFecha(p,t.value||''); return; }
   if(t.id==='fAsesor'){ fAs=t.value; renderSeg(); return; }
   if(t.id==='sucSel'){
