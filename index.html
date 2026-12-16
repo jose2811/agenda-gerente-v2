@@ -451,7 +451,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.28.4';
+const VERSION='2.29.0';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -1968,6 +1968,10 @@ function lnrDash(){
   return h;
 }
 const srcOf=A=>view.filter==='arr'?A.arr:view.filter==='leg'?A.leg:view.filter==='lnr3'?lnrItems():A.items;
+const MOT_MORA=['Mora/Buró/Atrasos constantes','Se va a legal (llega a 61 días este mes)'];
+const motOk=i=>{ if(!view.mot) return true; if(view.filter!=='no'&&!(view.filter==='lnr3'&&view.lsub==='no')) return true; const mo=((marks[i.id]||{}).mot||''); return view.mot==='MORA'?MOT_MORA.includes(mo):mo===view.mot; };
+function rejBarHTML(nb,nleg){ const cm=x=>nb.filter(i=>(marks[i.id]||{}).mot===x).length, nm=cm('Rechazado por mesa'), na=cm('Rechazado desde Approval'), nmo=nb.filter(i=>MOT_MORA.includes((marks[i.id]||{}).mot||'')).length, fx=nm+na+nmo, on=k=>(view.mot===k&&(view.filter==='no'||(view.filter==='lnr3'&&view.lsub==='no')))?' on':'';
+  return '<div class="rbar"><span class="rsub">🏢 <b>No renuevan por causas ajenas a la gestión</b>:</span><button class="b'+on('Rechazado por mesa')+'" data-rej="Rechazado por mesa">Por mesa · '+nm+'</button><button class="b'+on('Rechazado desde Approval')+'" data-rej="Rechazado desde Approval">Por Approval · '+na+'</button><button class="b'+on('MORA')+'" data-rej="MORA">Por mora / legal · '+nmo+'</button><span class="rsub">'+(nb.length?'= <b>'+fx+'</b> de <b>'+nb.length+'</b> que no renuevan ('+Math.round(fx/nb.length*100)+'%) · el resto, <b>'+(nb.length-fx)+'</b>, es de gestión':'sin cuentas en No renueva')+(nleg?' · además '+nleg+' en legal (no cuentan)':'')+'</span></div>'; }
 const lsubOk=i=>{ if(view.filter!=='lnr3'||!view.lsub) return true; const x=view.lsub; return x==='sin'?!i.g:x==='cp'?i.cp:x==='seg'?SEG.includes(i.g):x==='no'?i.g==='no':x==='cv'?i.cvenc:true; };
 
 /* ---------- pantalla ---------- */
@@ -2034,16 +2038,16 @@ function draw(){
   h = LN ? hKeep+lnrDash() : hKeep+h;
   const cnt=k=>k==='lnr3'?lnrItems().filter(i=>(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)).length:k==='leg'?A.leg.filter(i=>(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)).length:k==='arr'?A.arr.filter(i=>!i.renew&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)).length:A.items.filter(i=>hit(i,k)&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)).length;
   if(!LN){ const nb=A.items.filter(i=>hit(i,'no')&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)), cm=x=>nb.filter(i=>(marks[i.id]||{}).mot===x).length, nm=cm('Rechazado por mesa'), na=cm('Rechazado desde Approval');
-    h+='<div class="rbar"><span class="rsub">🏢 <b>Rechazo desde casa</b>:</span><button class="b'+(view.filter==='no'&&view.mot==='Rechazado por mesa'?' on':'')+'" data-rej="Rechazado por mesa">Por mesa · '+nm+'</button><button class="b'+(view.filter==='no'&&view.mot==='Rechazado desde Approval'?' on':'')+'" data-rej="Rechazado desde Approval">Por Approval · '+na+'</button><span class="rsub">'+(nb.length?'= <b>'+(nm+na)+'</b> de '+nb.length+' que no renuevan ('+Math.round((nm+na)/nb.length*100)+'%)':'sin cuentas en No renueva')+'</span></div>'; }
+    h+=rejBarHTML(nb, A.leg.filter(i=>(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)).length); }
   h+='<div class="rbar">'+[['por','Por renovar'],['cp','Comprometidos'],['cv','⏰ Compromiso vencido'],['seg','👀 En seguimiento'],['arr','↪ Arrastre de meses anteriores'],['leg','⚖️ En legal (no cuentan)'],['vis','🚶 Visitas pendientes'],['lnr','Liquidó sin renovar'],['lnr3','🎯 LNR ('+lnrWin()+')'],['no','No renueva'],['pt','Pendientes (total)'],['ren','Renovados'],['adel','Adelantados'],['todos','Todos']].map(([k,l])=>'<button class="b'+(view.filter===k?' on':'')+'" data-f="'+k+'">'+l+' · '+cnt(k)+'</button>').join('')+'</div>';
   if(view.filter==='lnr3'){ const nb=lnrItems().filter(i=>(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)), c={'':nb.length,sin:nb.filter(i=>!i.g).length,cp:nb.filter(i=>i.cp).length,seg:nb.filter(i=>SEG.includes(i.g)).length,no:nb.filter(i=>i.g==='no').length,cv:nb.filter(i=>i.cvenc).length};
-    h+='<div class="rbar"><span class="rsub">🎯 Liquidaron y no han renovado ('+lnrWin()+'):</span>'+[['','Todos'],['sin','Sin gestión'],['cp','Comprometidos'],['cv','⏰ Vencidos'],['seg','En seguimiento'],['no','No renueva']].map(([k,l])=>'<button class="b'+((view.lsub||'')===k?' on':'')+'" data-ls="'+k+'">'+l+' · '+c[k]+'</button>').join('')+'</div>'; }
+    h+='<div class="rbar"><span class="rsub">🎯 Liquidaron y no han renovado ('+lnrWin()+'):</span>'+[['','Todos'],['sin','Sin gestión'],['cp','Comprometidos'],['cv','⏰ Vencidos'],['seg','En seguimiento'],['no','No renueva']].map(([k,l])=>'<button class="b'+((view.lsub||'')===k?' on':'')+'" data-ls="'+k+'">'+l+' · '+c[k]+'</button>').join('')+'</div>'+rejBarHTML(nb.filter(i=>i.g==='no'),0); }
   if(Object.keys(dirx).length){ const nb=A.items.filter(i=>!i.renew&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)), cn=k=>nb.filter(i=>(dirx[i.id]||{}).an===k).length;
     h+='<div class="rbar"><span class="rsub">🏛 <b>Análisis (dirección)</b>, solo no renovados:</span>'+[['','Todos'],['Aprobado','✅ Aprobado'],['Rechazo por análisis','⛔ Rechazo'],['Sin registro en bitácora','❔ Sin registro']].map(([k,l])=>'<button class="b'+((view.an||'')===k?' on':'')+'" data-an="'+esc(k)+'">'+l+(k?' · '+cn(k):'')+'</button>').join('')+'</div>'; }
   if(view.filter==='no'){ const cm={}; A.items.filter(i=>hit(i,'no')&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)).forEach(i=>{ const k=(marks[i.id]||{}).mot||'(sin motivo)'; cm[k]=(cm[k]||0)+1; });
     h+='<div class="rbar"><select class="in" data-a="mot"><option value="">Todos los motivos</option>'+Object.keys(cm).sort((a,b)=>cm[b]-cm[a]).map(k=>'<option value="'+esc(k==='(sin motivo)'?'':k)+'"'+(view.mot===k?' selected':'')+'>'+esc(k)+' ('+cm[k]+')</option>').join('')+'</select></div>'; }
   h+='<div class="rbar">'+(GER?'':'<select class="in" data-a="suc"><option value="">Todas las oficinas</option>'+Object.keys(A.sucs).sort().map(k=>'<option'+(view.suc===k?' selected':'')+'>'+esc(k)+'</option>').join('')+'</select>')+'<input class="in" style="flex:1;min-width:150px" placeholder="🔎 Buscar cliente o ID" value="'+esc(view.q)+'" data-a="q"></div>';
-  const q=norm(view.q); let L=srcOf(A).filter(i=>(view.filter==='arr'||view.filter==='leg'||view.filter==='lnr3'||hit(i,view.filter))&&lsubOk(i)&&anOk(i)&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)&&(view.filter!=='no'||!view.mot||((marks[i.id]||{}).mot||'')===view.mot)&&(!q||norm(i.cl).includes(q)||i.cid.includes(q)||i.id.includes(q)));
+  const q=norm(view.q); let L=srcOf(A).filter(i=>(view.filter==='arr'||view.filter==='leg'||view.filter==='lnr3'||hit(i,view.filter))&&lsubOk(i)&&anOk(i)&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)&&motOk(i)&&(!q||norm(i.cl).includes(q)||i.cid.includes(q)||i.id.includes(q)));
   L.sort((a,b)=>((view.filter==='cp'||view.filter==='cv')?(a.fc||'9').localeCompare(b.fc||'9'):tsOf(a.id)-tsOf(b.id))||(a.fin||'').localeCompare(b.fin||'')||b.at-a.at);
   h+='<div id="rnvList" class="rbar"><span class="rsub"><b>'+L.length+'</b> cliente(s)'+(view.as?' · asesor: <b>'+esc(view.as)+'</b> <a href="#" data-clras="1">quitar ✕</a>':'')+'</span><span style="flex:1"></span><button class="b" data-a="copylist">📋 Copiar lista (WhatsApp)</button></div>';
   L.slice(0,150).forEach(i=>{ const m=marks[i.id]||{}, op=view.open===i.id, dias=dd(today(),i.fin);
@@ -2085,7 +2089,7 @@ function askGest(id,v){
 }
 function copyList(){
   const A=analyze(view.month), q=norm(view.q);
-  const L=srcOf(A).filter(i=>(view.filter==='arr'||view.filter==='leg'||view.filter==='lnr3'||hit(i,view.filter))&&lsubOk(i)&&anOk(i)&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)&&(view.filter!=='no'||!view.mot||((marks[i.id]||{}).mot||'')===view.mot)&&(!q||norm(i.cl).includes(q)||i.cid.includes(q)||i.id.includes(q))).sort((a,b)=>a.suc.localeCompare(b.suc)||a.as.localeCompare(b.as)||(a.fin||'').localeCompare(b.fin||''));
+  const L=srcOf(A).filter(i=>(view.filter==='arr'||view.filter==='leg'||view.filter==='lnr3'||hit(i,view.filter))&&lsubOk(i)&&anOk(i)&&(!view.suc||i.suc===view.suc)&&(!view.as||i.as===view.as)&&motOk(i)&&(!q||norm(i.cl).includes(q)||i.cid.includes(q)||i.id.includes(q))).sort((a,b)=>a.suc.localeCompare(b.suc)||a.as.localeCompare(b.as)||(a.fin||'').localeCompare(b.fin||''));
   if(!L.length){ view.msg='No hay clientes en esta lista.'; draw(); return; }
   const tit={lnr3:'LNR (liquidó sin renovar)',leg:'En legal',arr:'Arrastre de meses anteriores',seg:'En seguimiento',vis:'Visitas pendientes',por:'Por renovar',pt:'Pendientes',lnr:'Liquidó sin renovar',no:'No renueva',ren:'Renovados',adel:'Renovación adelantada',todos:'Vencimientos'}[view.filter];
   let out='*'+tit+' — '+(view.filter==='lnr3'?lnrWin()+(view.lsub?' · '+LSUB[view.lsub]:''):mname(view.month))+'* ('+L.length+')\n'; let cs=null;
@@ -2129,7 +2133,7 @@ document.addEventListener('click',e=>{
   const of=t.closest('[data-off]'); if(of&&view.pick){ const p=view.pick; finish(p.rows,p.name,[of.dataset.off]); return; }
   const ex=t.closest('[data-exp]'); if(ex){ doExport(ex.dataset.exp); return; }
   const gm=t.closest('[data-gm]'); if(gm){ e.preventDefault(); view.month=gm.dataset.gm; draw(); $('#rnvPanel').scrollTop=0; return; }
-  const rj=t.closest('[data-rej]'); if(rj){ view.mot=(view.filter==='no'&&view.mot===rj.dataset.rej)?'':rj.dataset.rej; view.filter='no'; draw(); return; }
+  const rj=t.closest('[data-rej]'); if(rj){ const lnr=view.filter==='lnr3'; view.mot=((view.filter==='no'||(lnr&&view.lsub==='no'))&&view.mot===rj.dataset.rej)?'':rj.dataset.rej; if(lnr) view.lsub='no'; else view.filter='no'; draw(); return; }
   const an=t.closest('[data-an]'); if(an){ view.an=an.dataset.an; draw(); return; }
   const ls=t.closest('[data-ls]'); if(ls){ view.lsub=ls.dataset.ls; draw(); return; }
   const f=t.closest('[data-f]'); if(f){ view.filter=f.dataset.f; view.mot=''; view.lsub=''; draw(); return; }
