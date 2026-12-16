@@ -254,7 +254,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
       <select id="sucSel"><option value="">Sucursal…</option><option>Oblatos</option><option>Tlajomulco</option><option>Tlaquepaque</option><option>Tonalá</option><option>Zapopan</option><option value="__otra__">Otra…</option></select>
       <input id="sucOtra" placeholder="Nombre de la sucursal" style="display:none">
       <input id="gerIn" placeholder="Nombre del gerente">
-      <label class="modo"><input type="checkbox" id="modoDia"> Modo por día (piloto): elegir el día en que sube a mesa</label>
+      <label class="modo"><input type="checkbox" id="modoDia"> Modo por día: elegir el día en que sube a mesa</label>
     </div>
     <button class="linkbtn" id="cfgBtn" type="button">editar</button>
   </div>
@@ -454,7 +454,7 @@ details.hist div{font-size:11.5px;color:var(--muted);margin-top:3px}
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-const VERSION='2.30.0';
+const VERSION='2.30.1';
 const PFX='gerente2:';
 
 /* ---------- candado de acceso (una vez por aparato) ---------- */
@@ -566,7 +566,7 @@ function stageOf(p){ if(p.h.re) return 'Rechazado'; if(p.h.de) return 'Desembols
 const isClosed=p=>!!finOf(p);
 function at(x,D,cut){ if(!x) return null; if(x.d<D) return x; if(x.d===D&&(!cut||x.t<=cut)) return x; return null; }
 // Modo por día (piloto): "Por enviar" solo cuenta para un día si el gerente lo eligió. Sin día = no cuenta.
-const modoDia=()=>!!(cfg&&cfg.modoDia);
+const modoDia=()=>!(cfg&&cfg.modoDia===false);   // prendido por defecto; solo se apaga si alguien lo desmarca a propósito
 function diasSemana(T){ const out=[]; let d=T; const mon=mondayOf(T); for(let i=0;i<7;i++){ if(d>addDays(mon,5)) break; if(new Date(d+'T00:00:00').getDay()!==0) out.push(d); d=addDays(d,1); } return out; }
 function chipsDia(p){
   const T=todayStr(), cur=(p.pl&&p.pl.m)||'';
@@ -1351,7 +1351,7 @@ function renderHeader(){
   const FIJAS=['Oblatos','Tlajomulco','Tlaquepaque','Tonalá','Zapopan'];
   if(cfgEditing){
     const s=cfg.sucursal||''; if(!s){ $('#sucSel').value=''; } else if(FIJAS.includes(s)){ $('#sucSel').value=s; $('#sucOtra').style.display='none'; } else { $('#sucSel').value='__otra__'; $('#sucOtra').style.display=''; $('#sucOtra').value=s; }
-    $('#gerIn').value=cfg.gerente||''; $('#modoDia').checked=!!cfg.modoDia;
+    $('#gerIn').value=cfg.gerente||''; $('#modoDia').checked=modoDia();
   }
   const _t=/prueba|test|demo/i.test((cfg.sucursal||'')+' '+(cfg.gerente||''));
   $('#testFrame').classList.toggle('hidden',!_t); $('#testTab').classList.toggle('hidden',!_t);
@@ -1450,7 +1450,7 @@ function buildExport(full){
   let dates=lsKeys('dia:').map(k=>k.slice(4)); if(!dates.includes(T)) dates.push(T);
   if(!full) dates=dates.filter(d=>d>=from);
   dates.sort();
-  const data={formato:'agenda-gerente-v2',version:VERSION,exportedAt:new Date().toISOString(),sucursal:cfg.sucursal||'',gerente:cfg.gerente||'',region:cfg.region||REGION_DEFAULT,fechaVista:fecha,modoDia:!!cfg.modoDia,
+  const data={formato:'agenda-gerente-v2',version:VERSION,exportedAt:new Date().toISOString(),sucursal:cfg.sucursal||'',gerente:cfg.gerente||'',region:cfg.region||REGION_DEFAULT,fechaVista:fecha,modoDia:modoDia(),
     asesores,casos,solicitudes:full?solicitudes:solicitudes.filter(x=>x.estado!=='resuelta'||solDias(x.resueltoEn||x.creado)<=14),
     dias:{},resumenDias:{},compromisoLog:{},metas:{},eliminados:jget('eliminados',[])};
   const pip=full?pipeline:pipeline.filter(p=>{ const f=finOf(p); return !f||f.d>=cutoff; });
